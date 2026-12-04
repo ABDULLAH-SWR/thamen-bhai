@@ -8,11 +8,13 @@ import { resolveOverlaps } from './resolve';
 import { segment, type Word } from './segment';
 import type {
   CleanOptions,
+  Entry,
   Filter,
   FilterOptions,
   FindOptions,
   LanguageModule,
   Match,
+  MatchExplanation,
 } from './types';
 
 const EDGE_RUN = /^[!|@]|[!|@]$/;
@@ -24,9 +26,28 @@ export function createFilter(
   const indexes = buildIndexes(options);
   const maxJoinLength = maxJoinLengthOf(indexes);
 
-  const find = (text: string, _options?: FindOptions): Match[] => {
+  const find = (text: string, options?: FindOptions): Match[] => {
     assertString(text, 'find');
+    // Every candidate Match carries its explanation, which overlap resolution ranks by.
     const matches: Match[] = [];
+    const push = (
+      start: number,
+      end: number,
+      entry: Entry,
+      index: LanguageIndex,
+      explain: MatchExplanation,
+    ): void => {
+      matches.push({
+        start,
+        end,
+        text: text.slice(start, end),
+        root: entry.root,
+        lang: index.lang,
+        severity: entry.severity,
+        category: entry.category,
+        explain,
+      });
+    };
     const segmented = segment(text);
     const words = [...segmented, ...joinedWords(text, segmented, maxJoinLength)];
     const bases = new Map<Word, string>();
@@ -38,38 +59,31 @@ export function createFilter(
       const embedded = !EDGE_RUN.test(word.text);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
-        const hit = candidates
-          .map((candidate) => lookupCandidate(index, candidate.text, embedded))
-          .find((found) => found !== undefined);
-        if (hit === undefined) continue;
-        const { entry } = hit;
-        matches.push({
-          start: word.start,
-          end: word.end,
-          text: text.slice(word.start, word.end),
-          root: entry.root,
-          lang: index.lang,
-          severity: entry.severity,
-          category: entry.category,
-        });
+        // Each Candidate that hits is a candidate Match; at most 8 per Word (ADR-0004).
+        for (const candidate of candidates) {
+          const hit = lookupCandidate(index, candidate.text, embedded);
+          if (hit === undefined) continue;
+          push(word.start, word.end, hit.entry, index, {
+            candidate: hit.candidate,
+            transformations: [...candidate.transformations, ...hit.transformations],
+          });
+        }
       }
     }
     // Phrase Entries span consecutive Words of one script (spec §5.10).
     for (const index of indexes) {
       const routed = segmented.filter((word) => word.script === index.script);
       for (const hit of findPhrases(text, routed, bases, index)) {
-        matches.push({
-          start: hit.start,
-          end: hit.end,
-          text: text.slice(hit.start, hit.end),
-          root: hit.entry.root,
-          lang: index.lang,
-          severity: hit.entry.severity,
-          category: hit.entry.category,
+        push(hit.start, hit.end, hit.entry, index, {
+          candidate: hit.candidate,
+          transformations: hit.transformations,
         });
       }
     }
-    return resolveOverlaps(dropAllowed(matches, words, indexes, text.length), text.length);
+    const kept = resolveOverlaps(dropAllowed(matches, words, indexes, text.length), text.length);
+    // `explain` is reported only when asked for (spec §5.11.4).
+    if (options?.explain !== true) for (const match of kept) delete match.explain;
+    return kept;
   };
 
   return Object.freeze({

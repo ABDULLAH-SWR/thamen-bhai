@@ -1,6 +1,6 @@
 import type { LanguageIndex, Phrase } from './index-build';
 import type { Word } from './segment';
-import type { Entry } from './types';
+import type { Entry, Transformation } from './types';
 
 /** A Phrase Entry found over consecutive Words. */
 export interface PhraseHit {
@@ -9,8 +9,10 @@ export interface PhraseHit {
   /** End of the last Word in the original input. */
   end: number;
   entry: Entry;
-  /** Suffixes stripped from the last Word. */
-  suffixes: number;
+  /** The matched Words' keys, separated by spaces. */
+  candidate: string;
+  /** Each kind applied to any Word, plus one `suffix` per suffix on the last Word. */
+  transformations: Transformation[];
 }
 
 /** Words of a Phrase may be separated only by whitespace and punctuation (spec §5.10). */
@@ -58,21 +60,33 @@ export function findPhrases(
   };
 
   const hits: PhraseHit[] = [];
-  /** `word` matched word `matched` of `phrase`; tries every Word that can come next. */
-  const extend = (phrase: Phrase, first: Word, word: Word, matched: number): void => {
-    const next = matched + 1;
-    for (const candidate of following(word)) {
+  const hit = (phrase: Phrase, path: readonly Word[], suffixes: number): void => {
+    const kinds = new Set(path.flatMap((word) => word.transformations));
+    if (path.some((word) => keyOf(word) !== (bases.get(word) ?? word.text))) {
+      kinds.add(index.foldKind);
+    }
+    hits.push({
+      start: (path[0] as Word).start,
+      end: (path[path.length - 1] as Word).end,
+      entry: phrase.entry,
+      candidate: path.map(keyOf).join(' '),
+      transformations: [...kinds, ...new Array<Transformation>(suffixes).fill('suffix')],
+    });
+  };
+  /** `path` matched the first words of `phrase`; tries every Word that can come next. */
+  const extend = (phrase: Phrase, path: readonly Word[]): void => {
+    const next = path.length;
+    for (const word of following(path[next - 1] as Word)) {
       if (next < phrase.words.length - 1) {
-        if (keyOf(candidate) === phrase.words[next]) extend(phrase, first, candidate, next);
+        if (keyOf(word) === phrase.words[next]) extend(phrase, [...path, word]);
         continue;
       }
-      const suffixes = lastWordSuffixes(keyOf(candidate), phrase, index);
-      if (suffixes === undefined) continue;
-      hits.push({ start: first.start, end: candidate.end, entry: phrase.entry, suffixes });
+      const suffixes = lastWordSuffixes(keyOf(word), phrase, index);
+      if (suffixes !== undefined) hit(phrase, [...path, word], suffixes);
     }
   };
   for (const word of words) {
-    for (const phrase of index.phrases.get(keyOf(word)) ?? []) extend(phrase, word, word, 0);
+    for (const phrase of index.phrases.get(keyOf(word)) ?? []) extend(phrase, [word]);
   }
   return hits;
 }

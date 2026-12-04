@@ -3,13 +3,23 @@ import { clusters } from './cluster';
 import { allowOf, entriesOf, type LanguageRules, rulesOf } from './language';
 import { normalize } from './normalize';
 import type { Script } from './segment';
-import type { Category, Entry, FilterOptions, LangId, LanguageModule, Severity } from './types';
+import type {
+  Category,
+  Entry,
+  FilterOptions,
+  LangId,
+  LanguageModule,
+  Severity,
+  Transformation,
+} from './types';
 
 /** Everything `find` needs for one enabled Language, built once in `createFilter`. */
 export interface LanguageIndex extends LanguageRules {
   readonly lang: LangId;
   /** Words of this script are routed to the Language (spec §5.3.6). */
   readonly script: Script;
+  /** The Transformation counted when `fold` changes a Candidate. */
+  readonly foldKind: Transformation;
   /** Word index: index key → Entry, for single-word Roots and Variants (spec §4.3). */
   readonly words: ReadonlyMap<string, Entry>;
   /** Phrase index: the key of a Phrase Entry's first word → its Phrases (spec §4.3, §5.10). */
@@ -29,7 +39,12 @@ export interface Phrase {
 }
 
 const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
-const SEVERITY_RANK: Readonly<Record<Severity, number>> = { mild: 0, moderate: 1, severe: 2 };
+/** Severities from least to most offensive. */
+export const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
+  mild: 0,
+  moderate: 1,
+  severe: 2,
+};
 const SEVERITIES = Object.keys(SEVERITY_RANK) as readonly Severity[];
 const CATEGORIES: readonly Category[] = ['sexual', 'slur', 'insult', 'religious', 'bodily'];
 const LATIN_LETTERS = /(?=\p{L})\p{Script=Latin}/gu;
@@ -80,6 +95,7 @@ export function buildIndexes(
       ...rules,
       lang: module.id,
       script,
+      foldKind: module.id === 'bn' ? 'bangla-fold' : 'phonetic-fold',
       words,
       phrases,
       wildcards: script === 'latin' ? buildWildcardIndex(words) : new Map(),

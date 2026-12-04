@@ -45,7 +45,7 @@ export type Transformation =
   | 'embedded';
 
 export interface MatchExplanation {
-  /** The normalized string that hit the index. */
+  /** The winning Candidate, folded for its Language, before suffix stripping (spec §5.11.4). */
   candidate: string;
   transformations: Transformation[];
 }

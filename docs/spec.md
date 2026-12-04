@@ -410,7 +410,7 @@ For each surface or joined Candidate:
    5. `start`, ascending.
 
    Then select greedily, keeping each Match that does not overlap one already kept. Return the kept Matches sorted by `start`. The order is total, so output is deterministic (ADR-0002).
-4. **`explain`:** with `{ explain: true }`, each Match carries `{ candidate, transformations }` for the winning Candidate. Normalization steps (NFKC, lowercase, invisible-character removal) are not Transformations.
+4. **`explain`:** with `{ explain: true }`, each Match carries `{ candidate, transformations }` for the winning Candidate. `candidate` is that Candidate as looked up: after the Language's folding, before suffix stripping and the Embedded search. For a Phrase Entry it is the matched Words' keys joined by single spaces. `transformations` lists each surface Transformation, then the folding, then `embedded` or one `suffix` per stripped suffix. Every Candidate that hits is a candidate Match, so these counts take part in overlap resolution. Normalization steps (NFKC, lowercase, invisible-character removal, collapsing repeated Bengali marks) are not Transformations.
 
 ### 5.12 `clean()` masking
 

@@ -1,13 +1,14 @@
 import { WILDCARD } from './candidates';
 import type { LanguageIndex } from './index-build';
-import type { Entry } from './types';
+import type { Entry, Transformation } from './types';
 
-/** An Entry found for a Candidate, and the key that hit the index. */
+/** An Entry found for a Candidate. */
 export interface Hit {
   entry: Entry;
-  key: string;
-  /** Suffixes stripped from the Candidate to reach `key`. */
-  suffixes: number;
+  /** The Candidate as looked up, folded for the Language. */
+  candidate: string;
+  /** Transformations added by lookup: folding, `embedded`, one `suffix` per suffix. */
+  transformations: Transformation[];
 }
 
 /**
@@ -20,16 +21,21 @@ export function lookupCandidate(
   embedded = true,
 ): Hit | undefined {
   const text = index.fold === undefined ? candidate : index.fold(candidate);
+  // Folding counts only when it changed the Candidate (spec §5.7, §5.8).
+  const folded: Transformation[] = text === candidate ? [] : [index.foldKind];
   const entry = lookupKey(index, text);
-  if (entry !== undefined) return { entry, key: text, suffixes: 0 };
+  if (entry !== undefined) return { entry, candidate: text, transformations: folded };
   // Embedded Entries run after folding and before suffix stripping (spec §5.9).
   const inside = embedded ? index.embedded.search(text) : undefined;
-  if (inside !== undefined) return { entry: inside[1], key: inside[0], suffixes: 0 };
+  if (inside !== undefined) {
+    return { entry: inside[1], candidate: text, transformations: [...folded, 'embedded'] };
+  }
   for (const stem of index.stems?.(text) ?? []) {
     const stemEntry = lookupKey(index, stem.text);
     // Entries with `suffixes: false` match only unstripped Candidates.
     if (stemEntry !== undefined && stemEntry.suffixes !== false) {
-      return { entry: stemEntry, key: stem.text, suffixes: stem.suffixes };
+      const suffixes = new Array<Transformation>(stem.suffixes).fill('suffix');
+      return { entry: stemEntry, candidate: text, transformations: [...folded, ...suffixes] };
     }
   }
   return undefined;
