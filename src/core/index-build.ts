@@ -40,22 +40,28 @@ export function buildIndexes(
   // Entries outside the options are never indexed, so they never compete (spec §2.5).
   const minRank = SEVERITY_RANK[minSeverity];
   const categories = options.categories === undefined ? undefined : new Set(options.categories);
-  // Exclusions are compared with normalized Roots only, never Variants.
-  const excluded = new Set((options.exclude ?? []).map(indexKey));
-  const isSelected = (entry: Entry): boolean =>
-    SEVERITY_RANK[entry.severity] >= minRank &&
-    (categories === undefined || categories.has(entry.category)) &&
-    !excluded.has(indexKey(entry.root));
 
   return options.languages.map((module) => {
+    const rules = rulesOf(module);
+    const keyOf = (spelling: string): string => {
+      const key = indexKey(spelling);
+      return rules.fold === undefined ? key : rules.fold(key);
+    };
+    // Exclusions are normalized like Roots and compared with Roots only, never Variants.
+    const excluded = new Set((options.exclude ?? []).map(keyOf));
+    const isSelected = (entry: Entry): boolean =>
+      SEVERITY_RANK[entry.severity] >= minRank &&
+      (categories === undefined || categories.has(entry.category)) &&
+      !excluded.has(keyOf(entry.root));
     const words = buildWordIndex(
       module.id,
       [...entriesOf(module), ...(options.extraWords?.[module.id] ?? [])],
+      keyOf,
       isSelected,
     );
     const script: Script = module.id === 'bn' ? 'bengali' : 'latin';
     return {
-      ...rulesOf(module),
+      ...rules,
       lang: module.id,
       script,
       words,
@@ -83,13 +89,14 @@ function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [str
 function buildWordIndex(
   lang: LangId,
   entries: readonly Entry[],
+  keyOf: (spelling: string) => string,
   isSelected: (entry: Entry) => boolean,
 ): Map<string, Entry> {
   const index = new Map<string, Entry>();
   for (const entry of entries) {
     validateEntry(entry, lang);
     for (const spelling of [entry.root, ...(entry.variants ?? [])]) {
-      index.set(indexKey(spelling), entry);
+      index.set(keyOf(spelling), entry);
     }
   }
   for (const [key, entry] of index) if (!isSelected(entry)) index.delete(key);

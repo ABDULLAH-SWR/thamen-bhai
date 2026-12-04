@@ -1,4 +1,6 @@
-import type { Match } from './types';
+import type { LangId, Match } from './types';
+
+const LANG_RANK: Readonly<Record<LangId, number>> = { en: 0, banglish: 1, bn: 2 };
 
 /**
  * Overlap resolution (spec §5.11.3): rank candidate Matches, keep each one that does not
@@ -9,7 +11,10 @@ import type { Match } from './types';
  */
 export function resolveOverlaps(matches: readonly Match[], inputLength: number): Match[] {
   const ranked = [...matches].sort(
-    (a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start,
+    (a, b) =>
+      b.end - b.start - (a.end - a.start) ||
+      LANG_RANK[a.lang] - LANG_RANK[b.lang] ||
+      a.start - b.start,
   );
   const covered = new Uint8Array(inputLength);
   const kept: Match[] = [];

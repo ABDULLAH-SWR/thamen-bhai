@@ -3,6 +3,8 @@ import type { Entry, LangId, LanguageModule } from './types';
 
 /** A Language's matching rules. Each module carries its own, so dropping it drops them. */
 export interface LanguageRules {
+  /** Folding applied to index keys and Candidates: Phonetic or Bangla Folding. */
+  readonly fold?: (text: string) => string;
   /** Suffix-stripped stems of a Candidate, fewest stripped suffixes first. */
   readonly stems?: (text: string) => readonly Stem[];
 }
@@ -30,6 +32,9 @@ export function entriesOf(module: LanguageModule): readonly Entry[] {
 
 /** Reads a module's rules; a module without rules matches only unchanged Candidates. */
 export function rulesOf(module: LanguageModule): LanguageRules {
-  const { stems } = module as Partial<LanguageData>;
-  return { stems: typeof stems === 'function' ? stems : undefined };
+  const { fold, stems } = module as Partial<LanguageData>;
+  return {
+    fold: typeof fold === 'function' ? fold : undefined,
+    stems: typeof stems === 'function' ? stems : undefined,
+  };
 }

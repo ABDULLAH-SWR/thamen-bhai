@@ -10,8 +10,9 @@ export interface Hit {
   suffixes: number;
 }
 
-/** Looks up a Candidate, then its suffix-stripped stems if it misses (spec §5.7). */
-export function lookupCandidate(index: LanguageIndex, text: string): Hit | undefined {
+/** Folds and looks up a Candidate, then its suffix-stripped stems if it misses (spec §5.7). */
+export function lookupCandidate(index: LanguageIndex, candidate: string): Hit | undefined {
+  const text = index.fold === undefined ? candidate : index.fold(candidate);
   const entry = lookupKey(index, text);
   if (entry !== undefined) return { entry, key: text, suffixes: 0 };
   for (const stem of index.stems?.(text) ?? []) {

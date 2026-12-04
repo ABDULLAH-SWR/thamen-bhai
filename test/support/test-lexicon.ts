@@ -2,6 +2,8 @@
 // Content warning: this file contains offensive language by design.
 import { defineLanguage } from '../../src/core/language';
 import type { Entry } from '../../src/core/types';
+import { phoneticFold } from '../../src/rules/banglish/fold';
+import { banglishStems } from '../../src/rules/banglish/suffixes';
 import { enStems } from '../../src/rules/en/suffixes';
 
 export const testEnEntries: readonly Entry[] = [
@@ -18,9 +20,18 @@ export const testEn = defineLanguage('en', { entries: testEnEntries, stems: enSt
 
 export const testBanglishEntries: readonly Entry[] = [
   { root: 'bal', severity: 'moderate', category: 'bodily' },
+  { root: 'shala', severity: 'mild', category: 'insult' },
+  { root: 'khanki', severity: 'severe', category: 'sexual' },
+  { root: 'bhoda', severity: 'moderate', category: 'insult' },
+  { root: 'magi', severity: 'severe', category: 'sexual' },
+  { root: 'choda', severity: 'severe', category: 'sexual' },
 ];
 
-export const testBanglish = defineLanguage('banglish', { entries: testBanglishEntries });
+export const testBanglish = defineLanguage('banglish', {
+  entries: testBanglishEntries,
+  fold: phoneticFold,
+  stems: banglishStems,
+});
 
 export const testBnEntries: readonly Entry[] = [];
 

@@ -12,6 +12,8 @@ export interface SuffixRules {
    * puts `replacement` back on the stem, as in `-ies` → `y`.
    */
   readonly suffixes: readonly (string | readonly [string, string])[];
+  /** Whether `suffix` may be stripped from what is left, `stem`. Default: always. */
+  readonly canStrip?: (stem: string, suffix: string) => boolean;
   /** Whether a stem is long enough to look up. */
   readonly isLongEnough: (stem: string) => boolean;
   /** Further stems to try after `stem`, once `suffix` is stripped. */
@@ -43,6 +45,7 @@ function stripOne(text: string, rules: SuffixRules): string[] {
     const [suffix, replacement] = typeof rule === 'string' ? [rule, ''] : rule;
     if (!text.endsWith(suffix)) continue;
     const stem = text.slice(0, -suffix.length) + replacement;
+    if (rules.canStrip !== undefined && !rules.canStrip(stem, suffix)) continue;
     for (const alternative of [stem, ...(rules.alternatives?.(stem, suffix) ?? [])]) {
       if (rules.isLongEnough(alternative)) result.push(alternative);
     }
