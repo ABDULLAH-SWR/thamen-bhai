@@ -1,0 +1,102 @@
+{
+  "name": "thamen-bhai",
+  "version": "0.0.0",
+  "description": "Profanity detection for Bangla, English and Banglish text, including code-switched text.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ABDULLAH-SWR/thamen-bhai.git"
+  },
+  "bugs": "https://github.com/ABDULLAH-SWR/thamen-bhai/issues",
+  "keywords": [
+    "profanity",
+    "profanity-filter",
+    "bangla",
+    "bengali",
+    "banglish",
+    "slur"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/core.d.cts",
+        "default": "./dist/core.cjs"
+      }
+    },
+    "./en": {
+      "import": {
+        "types": "./dist/en.d.ts",
+        "default": "./dist/en.js"
+      },
+      "require": {
+        "types": "./dist/en.d.cts",
+        "default": "./dist/en.cjs"
+      }
+    },
+    "./bn": {
+      "import": {
+        "types": "./dist/bn.d.ts",
+        "default": "./dist/bn.js"
+      },
+      "require": {
+        "types": "./dist/bn.d.cts",
+        "default": "./dist/bn.cjs"
+      }
+    },
+    "./banglish": {
+      "import": {
+        "types": "./dist/banglish.d.ts",
+        "default": "./dist/banglish.js"
+      },
+      "require": {
+        "types": "./dist/banglish.d.cts",
+        "default": "./dist/banglish.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "lint": "biome ci",
+    "format": "biome check --write",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsdown",
+    "check:package": "publint --pack npm --strict && attw --pack . --profile node16",
+    "changeset": "changeset"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "2.6.10",
+    "@changesets/cli": "^3.1.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}
