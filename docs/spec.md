@@ -162,6 +162,7 @@ src/
     join.ts                joined Candidates (separator evasion)
     allow.ts               Allowlist filtering
     aho-corasick.ts        Embedded Entry automaton
+    phrase.ts              Phrase Entry matching
     index-build.ts         Lexicon → lookup tables
     resolve.ts             overlap resolution
     mask.ts                clean() masking

@@ -10,14 +10,22 @@ export interface LanguageIndex extends LanguageRules {
   readonly lang: LangId;
   /** Words of this script are routed to the Language (spec §5.3.6). */
   readonly script: Script;
-  /** Word index: index key → Entry (spec §4.3). */
+  /** Word index: index key → Entry, for single-word Roots and Variants (spec §4.3). */
   readonly words: ReadonlyMap<string, Entry>;
+  /** Phrase index: the key of a Phrase Entry's first word → its Phrases (spec §4.3, §5.10). */
+  readonly phrases: ReadonlyMap<string, readonly Phrase[]>;
   /** Wildcard index: Latin single-word keys of length ≥ 4, bucketed by length (spec §4.3). */
   readonly wildcards: ReadonlyMap<number, readonly (readonly [string, Entry])[]>;
   /** Allowlist set: keys normalized with NFKC and lowercasing only (spec §4.3). */
   readonly allow: ReadonlySet<string>;
   /** Automaton over the index keys of Embedded Roots, found inside Candidates (spec §5.9). */
   readonly embedded: Automaton<readonly [string, Entry]>;
+}
+
+/** One spelling of a Phrase Entry: the index key of each of its words. */
+export interface Phrase {
+  readonly words: readonly string[];
+  readonly entry: Entry;
 }
 
 const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
@@ -48,17 +56,20 @@ export function buildIndexes(
 
   return options.languages.map((module) => {
     const rules = rulesOf(module);
-    const keyOf = (spelling: string): string => {
-      const key = indexKey(spelling);
-      return rules.fold === undefined ? key : rules.fold(key);
-    };
+    // A Phrase's words are folded one by one, like single-word keys (spec §5.10).
+    const keyOf = (spelling: string): string =>
+      indexKey(spelling)
+        .trim()
+        .split(/\s+/u)
+        .map((word) => (rules.fold === undefined ? word : rules.fold(word)))
+        .join(' ');
     // Exclusions are normalized like Roots and compared with Roots only, never Variants.
     const excluded = new Set((options.exclude ?? []).map(keyOf));
     const isSelected = (entry: Entry): boolean =>
       SEVERITY_RANK[entry.severity] >= minRank &&
       (categories === undefined || categories.has(entry.category)) &&
       !excluded.has(keyOf(entry.root));
-    const words = buildWordIndex(
+    const { words, phrases } = buildWordIndex(
       module.id,
       [...entriesOf(module), ...(options.extraWords?.[module.id] ?? [])],
       keyOf,
@@ -70,6 +81,7 @@ export function buildIndexes(
       lang: module.id,
       script,
       words,
+      phrases,
       wildcards: script === 'latin' ? buildWildcardIndex(words) : new Map(),
       embedded: buildEmbeddedAutomaton(words, keyOf),
       // extraAllow joins the Allowlist of every enabled Language (spec §2.5).
@@ -93,7 +105,7 @@ function buildEmbeddedAutomaton(
 function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [string, Entry][]> {
   const buckets = new Map<number, [string, Entry][]>();
   for (const [key, entry] of words) {
-    if (key.length < 4 || /\s/u.test(key)) continue;
+    if (key.length < 4) continue;
     const bucket = buckets.get(key.length);
     if (bucket === undefined) buckets.set(key.length, [[key, entry]]);
     else bucket.push([key, entry]);
@@ -102,16 +114,16 @@ function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [str
 }
 
 /**
- * Word index: index key of each single-word Root and Variant → its Entry. Later Entries
+ * Word and Phrase indexes: index key of each Root and Variant → its Entry. Later Entries
  * replace earlier ones with the same key, so extraWords override built-in Entries; the
- * option filter runs afterwards on what is left.
+ * option filter runs afterwards on what is left. Keys with a space are Phrases.
  */
 function buildWordIndex(
   lang: LangId,
   entries: readonly Entry[],
   keyOf: (spelling: string) => string,
   isSelected: (entry: Entry) => boolean,
-): Map<string, Entry> {
+): { words: Map<string, Entry>; phrases: Map<string, Phrase[]> } {
   const index = new Map<string, Entry>();
   for (const entry of entries) {
     validateEntry(entry, lang);
@@ -119,8 +131,21 @@ function buildWordIndex(
       index.set(keyOf(spelling), entry);
     }
   }
-  for (const [key, entry] of index) if (!isSelected(entry)) index.delete(key);
-  return index;
+  const words = new Map<string, Entry>();
+  const phrases = new Map<string, Phrase[]>();
+  for (const [key, entry] of index) {
+    if (!isSelected(entry)) continue;
+    if (!key.includes(' ')) {
+      words.set(key, entry);
+      continue;
+    }
+    const phrase: Phrase = { words: key.split(' '), entry };
+    const first = phrase.words[0] as string;
+    const bucket = phrases.get(first);
+    if (bucket === undefined) phrases.set(first, [phrase]);
+    else bucket.push(phrase);
+  }
+  return { words, phrases };
 }
 
 /** Index key of a spelling: normalized exactly like input text (spec §4.3, §5.2). */
