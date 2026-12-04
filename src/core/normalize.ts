@@ -1,3 +1,5 @@
+import { baseWithMarks } from './cluster';
+
 export interface Normalized {
   /** NFKC-normalized, lowercased text with invisible characters removed. */
   norm: string;
@@ -7,7 +9,6 @@ export interface Normalized {
   origEnd: Int32Array;
 }
 
-const MARK = /\p{M}/u;
 const INVISIBLE = /\u034F|[\u00AD\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g;
 /** Variation selectors are removed only inside words; on emoji they are kept. */
 const VARIATION_SELECTOR = /[\uFE00-\uFE0F]/g;
@@ -24,7 +25,7 @@ export function normalize(input: string): Normalized {
   let pendingStart = -1;
   let start = 0;
   while (start < input.length) {
-    const end = groupEnd(input, start);
+    const end = baseWithMarks(input, start);
     let out = input.slice(start, end).normalize('NFKC').toLowerCase().replace(INVISIBLE, '');
     if (WORD_BASE.test(out)) out = out.replace(VARIATION_SELECTOR, '');
     if (out === '') {
@@ -47,19 +48,4 @@ export function normalize(input: string): Normalized {
     start = end;
   }
   return { norm, origStart: Int32Array.from(starts), origEnd: Int32Array.from(ends) };
-}
-
-/** End of the group at `start`: one code point plus every `\p{M}` code point after it. */
-function groupEnd(input: string, start: number): number {
-  let end = nextCodePoint(input, start);
-  while (end < input.length) {
-    const next = nextCodePoint(input, end);
-    if (!MARK.test(input.slice(end, next))) break;
-    end = next;
-  }
-  return end;
-}
-
-function nextCodePoint(input: string, index: number): number {
-  return index + ((input.codePointAt(index) as number) > 0xffff ? 2 : 1);
 }
