@@ -123,6 +123,19 @@ describe('Bangla suffix stripping', () => {
   });
 });
 
+describe('Bangla stretch', () => {
+  it('collapses a repeated vowel sign to one', () => {
+    expect(roots('মাগিিি')).toEqual([['মাগিিি', 'মাগি']]);
+  });
+
+  it('collapses a run of 3 or more identical Clusters to one', () => {
+    expect(roots('মাগিগিগি বালললল')).toEqual([
+      ['মাগিগিগি', 'মাগি'],
+      ['বালললল', 'বাল'],
+    ]);
+  });
+});
+
 describe('Bangla-script English', () => {
   it('matches ফাক and শিট as bn when every Language is on', () => {
     const filter = createFilter({ languages: [testEn, testBanglish, testBn] });

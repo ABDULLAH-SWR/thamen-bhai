@@ -1,3 +1,4 @@
+import { clusters } from './cluster';
 import type { Word } from './segment';
 import type { Transformation } from './types';
 
@@ -21,6 +22,8 @@ export const WILDCARD = '?';
 const MAX_CANDIDATES = 8;
 
 const STRETCH = /(\p{L})\1{2,}/gu;
+/** A run of one repeated mark; Bengali collapses it to one mark without a Transformation. */
+const REPEATED_MARK = /(\p{M})\1+/gu;
 const DUAL_ROLE = /[!|@]/;
 const LATIN_LETTERS = /(?=\p{L})\p{Script=Latin}/gu;
 const WILDCARD_RUNS = /[*#_]+/g;
@@ -86,9 +89,17 @@ function wildcard(text: string, word: string): string {
 
 /** Surface Candidates of a Word, in increasing order of Transformation count (spec §5.5). */
 export function surfaceCandidates(word: Word): Candidate[] {
-  let all: Candidate[] = [{ text: word.text, transformations: word.transformations }];
+  const base = word.script === 'bengali' ? word.text.replace(REPEATED_MARK, '$1') : word.text;
+  let all: Candidate[] = [{ text: base, transformations: word.transformations }];
   // Joined Words get no further surface Transformations (spec §5.6).
-  if (word.script !== 'latin' || word.joined === true) return all;
+  if (word.joined === true) return all;
+  if (word.script === 'bengali') {
+    for (const keep of [2, 1]) {
+      const text = collapseClusterRuns(base, keep);
+      if (text !== base) all.push({ text, transformations: [...word.transformations, 'stretch'] });
+    }
+    return all;
+  }
   // At most 3 × 3 × 3 combinations, so the work per Word is bounded (ADR-0004).
   for (const stage of STAGES) {
     const next = [...all];
@@ -110,6 +121,20 @@ export function surfaceCandidates(word: Word): Candidate[] {
     seen.add(candidate.text);
     result.push(candidate);
     if (result.length === MAX_CANDIDATES) break;
+  }
+  return result;
+}
+
+/** Collapses every run of 3 or more identical Clusters to `keep` Clusters (spec §5.5). */
+function collapseClusterRuns(text: string, keep: number): string {
+  const parts = clusters(text);
+  let result = '';
+  let i = 0;
+  while (i < parts.length) {
+    let end = i + 1;
+    while (end < parts.length && parts[end] === parts[i]) end++;
+    result += (parts[i] as string).repeat(end - i >= 3 ? keep : end - i);
+    i = end;
   }
   return result;
 }

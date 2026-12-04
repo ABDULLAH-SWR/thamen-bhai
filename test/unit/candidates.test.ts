@@ -20,6 +20,22 @@ describe('surfaceCandidates', () => {
     ]);
   });
 
+  it('collapses a Bengali run of 3 or more identical Clusters to 2 and to 1, as stretch', () => {
+    expect(candidates('বাললল')).toEqual([
+      ['বাললল', []],
+      ['বালল', ['stretch']],
+      ['বাল', ['stretch']],
+    ]);
+  });
+
+  it('collapses repeated Bengali marks without counting a Transformation', () => {
+    expect(candidates('বাাল')).toEqual([['বাল', []]]);
+  });
+
+  it('leaves a Bengali run of 2 identical Clusters alone', () => {
+    expect(candidates('বালল')).toEqual([['বালল', []]]);
+  });
+
   it('counts the lookalike folding of the Word', () => {
     expect(candidates('fuсk')).toEqual([['fuck', ['lookalike']]]);
   });
