@@ -3,13 +3,13 @@
 import { defineLanguage } from '../../src/core/language';
 import type { Entry } from '../../src/core/types';
 import { phoneticFold } from '../../src/rules/banglish/fold';
-import { banglishStems } from '../../src/rules/banglish/suffixes';
+import { banglishStackedSuffixLength, banglishStems } from '../../src/rules/banglish/suffixes';
 import { banglaFold } from '../../src/rules/bn/fold';
-import { bnStems } from '../../src/rules/bn/suffixes';
-import { enStems } from '../../src/rules/en/suffixes';
+import { bnStackedSuffixLength, bnStems } from '../../src/rules/bn/suffixes';
+import { enStackedSuffixLength, enStems } from '../../src/rules/en/suffixes';
 
 export const testEnEntries: readonly Entry[] = [
-  { root: 'fuck', variants: ['fuk'], severity: 'severe', category: 'sexual' },
+  { root: 'fuck', variants: ['fuk', 'fck'], severity: 'severe', category: 'sexual' },
   { root: 'shit', variants: ['shyt'], severity: 'moderate', category: 'bodily' },
   { root: 'damn', severity: 'mild', category: 'religious' },
   { root: 'ass', severity: 'moderate', category: 'bodily' },
@@ -18,7 +18,11 @@ export const testEnEntries: readonly Entry[] = [
   { root: 'piss', severity: 'mild', category: 'bodily' },
 ];
 
-export const testEn = defineLanguage('en', { entries: testEnEntries, stems: enStems });
+export const testEn = defineLanguage('en', {
+  entries: testEnEntries,
+  stems: enStems,
+  stackedSuffixLength: enStackedSuffixLength,
+});
 
 export const testBanglishEntries: readonly Entry[] = [
   { root: 'bal', severity: 'moderate', category: 'bodily' },
@@ -33,6 +37,7 @@ export const testBanglish = defineLanguage('banglish', {
   entries: testBanglishEntries,
   fold: phoneticFold,
   stems: banglishStems,
+  stackedSuffixLength: banglishStackedSuffixLength,
 });
 
 export const testBnEntries: readonly Entry[] = [
@@ -53,4 +58,5 @@ export const testBn = defineLanguage('bn', {
   entries: testBnEntries,
   fold: banglaFold,
   stems: bnStems,
+  stackedSuffixLength: bnStackedSuffixLength,
 });

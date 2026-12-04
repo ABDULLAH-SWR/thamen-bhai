@@ -87,7 +87,8 @@ function wildcard(text: string, word: string): string {
 /** Surface Candidates of a Word, in increasing order of Transformation count (spec §5.5). */
 export function surfaceCandidates(word: Word): Candidate[] {
   let all: Candidate[] = [{ text: word.text, transformations: word.transformations }];
-  if (word.script !== 'latin') return all;
+  // Joined Words get no further surface Transformations (spec §5.6).
+  if (word.script !== 'latin' || word.joined === true) return all;
   // At most 3 × 3 × 3 combinations, so the work per Word is bounded (ADR-0004).
   for (const stage of STAGES) {
     const next = [...all];

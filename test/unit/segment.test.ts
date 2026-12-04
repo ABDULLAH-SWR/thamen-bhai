@@ -14,6 +14,13 @@ describe('segment', () => {
     ]);
   });
 
+  it('splits a Word at an emoji and keeps the offsets after it', () => {
+    expect(words('f🍆ck')).toEqual([
+      ['f', 'f', 'latin'],
+      ['ck', 'ck', 'latin'],
+    ]);
+  });
+
   it('splits a Chunk where the script changes between Latin and Bengali', () => {
     expect(words('fuckটা')).toEqual([
       ['fuck', 'fuck', 'latin'],
@@ -71,14 +78,14 @@ describe('segment', () => {
   });
 
   it('folds a Cyrillic lookalike into Latin and records the Transformation', () => {
-    expect(segment('fu\u0441k')).toEqual([
+    expect(segment('fu\u0441k')).toMatchObject([
       { text: 'fuck', start: 0, end: 4, script: 'latin', transformations: ['lookalike'] },
     ]);
   });
 
   it('leaves real Cyrillic untouched and routes only Words with a Latin letter', () => {
     expect(words('\u0441\u0443\u043A\u0430')).toEqual([]);
-    expect(segment('\u0441\u0443\u043Aa')).toEqual([
+    expect(segment('\u0441\u0443\u043Aa')).toMatchObject([
       { text: '\u0441\u0443\u043Aa', start: 0, end: 4, script: 'latin', transformations: [] },
     ]);
   });

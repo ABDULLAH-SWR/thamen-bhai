@@ -1,5 +1,6 @@
 import { surfaceCandidates } from './candidates';
-import { buildIndexes, describe } from './index-build';
+import { buildIndexes, describe, type LanguageIndex } from './index-build';
+import { joinedWords } from './join';
 import { lookupCandidate } from './lookup';
 import { resolveOverlaps } from './resolve';
 import { segment } from './segment';
@@ -17,11 +18,13 @@ export function createFilter(
   options: FilterOptions & { languages: readonly LanguageModule[] },
 ): Filter {
   const indexes = buildIndexes(options);
+  const maxJoinLength = maxJoinLengthOf(indexes);
 
   const find = (text: string, _options?: FindOptions): Match[] => {
     assertString(text, 'find');
     const matches: Match[] = [];
-    for (const word of segment(text)) {
+    const words = segment(text);
+    for (const word of [...words, ...joinedWords(text, words, maxJoinLength)]) {
       const candidates = surfaceCandidates(word);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
@@ -55,6 +58,22 @@ export function createFilter(
       return text;
     },
   });
+}
+
+/**
+ * `maxJoinLength` (spec §5.6): the longest single-word key plus the longest stack of
+ * suffixes in any enabled Language. A longer joined Candidate could never hit.
+ */
+function maxJoinLengthOf(indexes: readonly LanguageIndex[]): number {
+  let longestKey = 0;
+  let longestSuffixes = 0;
+  for (const index of indexes) {
+    for (const key of index.words.keys()) {
+      if (!/\s/u.test(key)) longestKey = Math.max(longestKey, key.length);
+    }
+    longestSuffixes = Math.max(longestSuffixes, index.stackedSuffixLength ?? 0);
+  }
+  return longestKey + longestSuffixes;
 }
 
 function assertString(text: unknown, method: string): asserts text is string {

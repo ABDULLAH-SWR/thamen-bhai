@@ -7,6 +7,8 @@ export interface LanguageRules {
   readonly fold?: (text: string) => string;
   /** Suffix-stripped stems of a Candidate, fewest stripped suffixes first. */
   readonly stems?: (text: string) => readonly Stem[];
+  /** The largest total length of stacked suffixes that `stems` can strip. */
+  readonly stackedSuffixLength?: number;
 }
 
 /**
@@ -32,9 +34,10 @@ export function entriesOf(module: LanguageModule): readonly Entry[] {
 
 /** Reads a module's rules; a module without rules matches only unchanged Candidates. */
 export function rulesOf(module: LanguageModule): LanguageRules {
-  const { fold, stems } = module as Partial<LanguageData>;
+  const { fold, stems, stackedSuffixLength } = module as Partial<LanguageData>;
   return {
     fold: typeof fold === 'function' ? fold : undefined,
     stems: typeof stems === 'function' ? stems : undefined,
+    stackedSuffixLength: typeof stackedSuffixLength === 'number' ? stackedSuffixLength : undefined,
   };
 }

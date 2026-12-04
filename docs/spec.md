@@ -159,6 +159,7 @@ src/
     lookalike.ts           Cyrillic/Greek → Latin table
     cluster.ts             Cluster boundaries (no Intl.Segmenter)
     candidates.ts          surface Candidates + Transformation counting
+    join.ts                joined Candidates (separator evasion)
     aho-corasick.ts        Embedded Entry automaton
     index-build.ts         Lexicon → lookup tables
     resolve.ts             overlap resolution
@@ -324,10 +325,11 @@ Each Word yields at most **8** surface Candidates. They are listed in increasing
 **In-Chunk joining.** A Chunk that contains ≥ 2 Words separated only by in-word symbols also yields one **joined Candidate**: the concatenation of its Words. The span covers the whole Chunk core; it counts as `strip-symbols`. Examples: `ba.ler` → `baler`, `b.a.l.e.r` → `baler`, `f🍆ck` → `fck`. Wildcard handling of `f🍆ck` is not applied; emoji are not Wildcards.
 
 **Cross-Word joining.**
-- A run of **≥ 3 consecutive Words** qualifies when:
+- A run of consecutive Words of one script qualifies when:
+  - it has **≥ 3 Words** for Latin, or **≥ 2 Words** for Bengali (a Bengali Cluster carries more than a Latin letter, so `মা গি` joins while `I a m` stays apart);
   - each Word is exactly **one Cluster**; and
-  - each gap between Words is ≤ 2 characters of whitespace or punctuation.
-- Each contiguous sub-run of ≥ 3 Words whose joined length is ≤ **`maxJoinLength`** becomes a joined Candidate. This bound keeps the work linear (ADR-0004).
+  - each gap between Words holds only whitespace and punctuation, with no whitespace run and no punctuation run longer than **2 characters**, and at most 2 runs of each. `b - a` joins; `b   a` (3 spaces) and `b --- a` do not.
+- Each contiguous sub-run of at least that many Words whose joined length is ≤ **`maxJoinLength`** becomes a joined Candidate. This bound keeps the work linear (ADR-0004).
   - `maxJoinLength` = the longest single-word key among the enabled Lexicons (including `extraWords`) + `maxStackedSuffixLength`.
   - `maxStackedSuffixLength` = the largest total length of 2 stacked suffixes in any enabled Language.
   - Both are computed at construction. The suffix allowance means a Filter with only short Roots still catches suffixed forms like `b.a.l.e.r` (`bal` + `-er`).

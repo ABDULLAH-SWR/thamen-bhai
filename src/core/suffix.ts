@@ -23,6 +23,15 @@ export interface SuffixRules {
 /** At most this many suffixes are stripped from one Candidate (spec §5.7, §5.8). */
 const MAX_STACKED_SUFFIXES = 2;
 
+/** The largest total length of the suffixes that can be stacked on one Candidate. */
+export function stackedSuffixLength(rules: SuffixRules): number {
+  let longest = 0;
+  for (const rule of rules.suffixes) {
+    longest = Math.max(longest, (typeof rule === 'string' ? rule : rule[0]).length);
+  }
+  return longest * MAX_STACKED_SUFFIXES;
+}
+
 /**
  * Stems of `text`, fewest stripped suffixes first. Each level tries every listed suffix once,
  * so the number of stems per Candidate is bounded (ADR-0004).

@@ -1,6 +1,6 @@
 import { clusters } from '../../core/cluster';
 import { normalize } from '../../core/normalize';
-import { type Stem, type SuffixRules, stripSuffixes } from '../../core/suffix';
+import { type Stem, type SuffixRules, stackedSuffixLength, stripSuffixes } from '../../core/suffix';
 import { banglaFold } from './fold';
 
 const RA = 'র';
@@ -25,3 +25,6 @@ const BN_SUFFIXES: SuffixRules = {
 export function bnStems(text: string): Stem[] {
   return stripSuffixes(text, BN_SUFFIXES);
 }
+
+/** The largest total length of bn suffixes stacked on one Candidate (spec §5.6). */
+export const bnStackedSuffixLength = stackedSuffixLength(BN_SUFFIXES);

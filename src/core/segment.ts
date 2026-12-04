@@ -16,6 +16,12 @@ export interface Word {
   script: Script;
   /** Transformations already applied to the Word (`lookalike`). */
   transformations: Transformation[];
+  /** Index of the Segment the Word came from, counted over the whole input. */
+  segment: number;
+  /** Whether this is a sub-Word: a second reading of dual-role symbols (spec §5.3.5). */
+  sub: boolean;
+  /** Whether this is a joined Word, which gets no further surface Candidates (spec §5.6). */
+  joined?: boolean;
 }
 
 const SPACE = /\s/u;
@@ -33,13 +39,15 @@ const BENGALI = /\p{Script=Bengali}/u;
 export function segment(input: string): Word[] {
   const { norm, origStart, origEnd } = normalize(input);
   const words: Word[] = [];
+  let segmentIndex = -1;
   for (const [chunkFrom, chunkTo] of runs(0, norm.length, (i) => !SPACE.test(norm[i] as string))) {
     for (const { from, to, bengali } of scriptSegments(norm, chunkFrom, chunkTo)) {
+      segmentIndex++;
       const script: Script = bengali ? 'bengali' : 'latin';
       // Lookalike folding runs on the whole Segment, before it is split into Words.
       const original = norm.slice(from, to);
       const folded = bengali ? original : foldLookalikes(original);
-      const pushWord = (wordFrom: number, wordTo: number): void => {
+      const pushWord = (wordFrom: number, wordTo: number, sub = true): void => {
         const text = folded.slice(wordFrom - from, wordTo - from);
         // Routing (spec §5.3.6): Bengali Words go to bn; other Words need a Latin letter.
         if (!(bengali ? LETTER : LATIN_LETTER).test(text)) return;
@@ -50,11 +58,13 @@ export function segment(input: string): Word[] {
           end: origEnd[wordTo - 1] as number,
           script,
           transformations: changed ? ['lookalike'] : [],
+          segment: segmentIndex,
+          sub,
         });
       };
       const isWordChar = wordChars(norm, from, to);
       for (const [wordFrom, wordTo] of runs(from, to, (i) => isWordChar[i - from] === true)) {
-        pushWord(wordFrom, wordTo);
+        pushWord(wordFrom, wordTo, false);
         // Second reading (spec §5.3.5): edge sub-Words without the `! | @` edge runs...
         let coreFrom = wordFrom;
         while (coreFrom < wordTo && DUAL_ROLE.test(norm[coreFrom] as string)) coreFrom++;
@@ -104,10 +114,23 @@ function dualRoleSplits(text: string, from: number, to: number): number[] {
  */
 function wordChars(text: string, from: number, to: number): boolean[] {
   const units = text.slice(from, to);
-  const letterOrDigit = Array.from(units, (unit) => LETTER_OR_DIGIT.test(unit));
-  const result = Array.from(units, (unit) => WORD_CHAR.test(unit));
+  const letterOrDigit = perUnit(units, LETTER_OR_DIGIT);
+  const result = perUnit(units, WORD_CHAR);
   promoteTouchingRuns(units, LEET_SYMBOL, letterOrDigit, result);
   promoteTouchingRuns(units, WILDCARD, result, result);
+  return result;
+}
+
+/**
+ * Tests each code point of `units` and records the answer on each of its UTF-16 units, so
+ * a surrogate pair (an emoji) keeps later indices aligned with the text.
+ */
+function perUnit(units: string, test: RegExp): boolean[] {
+  const result: boolean[] = [];
+  for (const codePoint of units) {
+    const value = test.test(codePoint);
+    for (let k = 0; k < codePoint.length; k++) result.push(value);
+  }
   return result;
 }
 
