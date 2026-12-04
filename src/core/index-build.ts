@@ -1,11 +1,11 @@
 import { clusters } from './cluster';
-import { entriesOf } from './language';
+import { entriesOf, type LanguageRules, rulesOf } from './language';
 import { normalize } from './normalize';
 import type { Script } from './segment';
 import type { Category, Entry, FilterOptions, LangId, LanguageModule, Severity } from './types';
 
 /** Everything `find` needs for one enabled Language, built once in `createFilter`. */
-export interface LanguageIndex {
+export interface LanguageIndex extends LanguageRules {
   readonly lang: LangId;
   /** Words of this script are routed to the Language (spec §5.3.6). */
   readonly script: Script;
@@ -55,6 +55,7 @@ export function buildIndexes(
     );
     const script: Script = module.id === 'bn' ? 'bengali' : 'latin';
     return {
+      ...rulesOf(module),
       lang: module.id,
       script,
       words,

@@ -2,6 +2,28 @@ import { WILDCARD } from './candidates';
 import type { LanguageIndex } from './index-build';
 import type { Entry } from './types';
 
+/** An Entry found for a Candidate, and the key that hit the index. */
+export interface Hit {
+  entry: Entry;
+  key: string;
+  /** Suffixes stripped from the Candidate to reach `key`. */
+  suffixes: number;
+}
+
+/** Looks up a Candidate, then its suffix-stripped stems if it misses (spec §5.7). */
+export function lookupCandidate(index: LanguageIndex, text: string): Hit | undefined {
+  const entry = lookupKey(index, text);
+  if (entry !== undefined) return { entry, key: text, suffixes: 0 };
+  for (const stem of index.stems?.(text) ?? []) {
+    const stemEntry = lookupKey(index, stem.text);
+    // Entries with `suffixes: false` match only unstripped Candidates.
+    if (stemEntry !== undefined && stemEntry.suffixes !== false) {
+      return { entry: stemEntry, key: stem.text, suffixes: stem.suffixes };
+    }
+  }
+  return undefined;
+}
+
 /**
  * Looks up one key in a Language's index. A key with Wildcards is compared, letter by
  * letter, with the index keys of equal length (spec §5.5).

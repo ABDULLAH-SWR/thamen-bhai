@@ -1,19 +1,35 @@
+import type { Stem } from './suffix';
 import type { Entry, LangId, LanguageModule } from './types';
+
+/** A Language's matching rules. Each module carries its own, so dropping it drops them. */
+export interface LanguageRules {
+  /** Suffix-stripped stems of a Candidate, fewest stripped suffixes first. */
+  readonly stems?: (text: string) => readonly Stem[];
+}
 
 /**
  * The internal shape of a Language module. The engine reads it structurally, never with
  * `instanceof`, so ESM and CJS copies of a module mix safely (spec §8).
  */
-export interface LanguageData extends LanguageModule {
+export interface LanguageData extends LanguageModule, LanguageRules {
   readonly entries: readonly Entry[];
 }
 
-/** Assembles a Language module from its Lexicon. */
-export function defineLanguage(id: LangId, data: { entries: readonly Entry[] }): LanguageData {
-  return Object.freeze({ id, entries: data.entries });
+/** Assembles a Language module from its Lexicon and rules. */
+export function defineLanguage(
+  id: LangId,
+  data: LanguageRules & { entries: readonly Entry[] },
+): LanguageData {
+  return Object.freeze({ ...data, id });
 }
 
 /** Reads a module's Lexicon; modules without one contribute no Entries. */
 export function entriesOf(module: LanguageModule): readonly Entry[] {
   return (module as Partial<LanguageData>).entries ?? [];
+}
+
+/** Reads a module's rules; a module without rules matches only unchanged Candidates. */
+export function rulesOf(module: LanguageModule): LanguageRules {
+  const { stems } = module as Partial<LanguageData>;
+  return { stems: typeof stems === 'function' ? stems : undefined };
 }

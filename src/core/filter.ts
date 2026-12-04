@@ -1,6 +1,6 @@
 import { surfaceCandidates } from './candidates';
 import { buildIndexes, describe } from './index-build';
-import { lookupKey } from './lookup';
+import { lookupCandidate } from './lookup';
 import { resolveOverlaps } from './resolve';
 import { segment } from './segment';
 import type {
@@ -25,10 +25,11 @@ export function createFilter(
       const candidates = surfaceCandidates(word);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
-        const entry = candidates
-          .map((candidate) => lookupKey(index, candidate.text))
-          .find((hit) => hit !== undefined);
-        if (entry === undefined) continue;
+        const hit = candidates
+          .map((candidate) => lookupCandidate(index, candidate.text))
+          .find((found) => found !== undefined);
+        if (hit === undefined) continue;
+        const { entry } = hit;
         matches.push({
           start: word.start,
           end: word.end,
