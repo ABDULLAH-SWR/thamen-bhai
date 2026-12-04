@@ -36,6 +36,7 @@ describe('segment', () => {
     expect(words('a$$ @ss 5h17')).toEqual([
       ['a$$', 'a$$', 'latin'],
       ['@ss', '@ss', 'latin'],
+      ['ss', 'ss', 'latin'],
       ['5h17', '5h17', 'latin'],
     ]);
   });
@@ -82,7 +83,46 @@ describe('segment', () => {
     ]);
   });
 
-  it('does not split at ! on either end of a Word', () => {
-    expect(words('!shit!')).toEqual([['!shit!', '!shit!', 'latin']]);
+  it('splits a trailing ! off into an edge sub-Word', () => {
+    expect(words('fuck!')).toEqual([
+      ['fuck!', 'fuck!', 'latin'],
+      ['fuck', 'fuck', 'latin'],
+    ]);
+  });
+
+  it('splits a whole trailing run of ! | @ off into one edge sub-Word', () => {
+    expect(words('bal!|@')).toEqual([
+      ['bal!|@', 'bal!|@', 'latin'],
+      ['bal', 'bal', 'latin'],
+    ]);
+  });
+
+  it('splits a leading ! off into an edge sub-Word', () => {
+    expect(words('!diot')).toEqual([
+      ['!diot', '!diot', 'latin'],
+      ['diot', 'diot', 'latin'],
+    ]);
+  });
+
+  it('gives each one-sided and the two-sided edge sub-Word when both edges have a run', () => {
+    expect(words('!diot!')).toEqual([
+      ['!diot!', '!diot!', 'latin'],
+      ['!diot', '!diot', 'latin'],
+      ['diot!', 'diot!', 'latin'],
+      ['diot', 'diot', 'latin'],
+    ]);
+  });
+
+  it('splits the edge-trimmed core at ! between two letters', () => {
+    expect(words('sh!t!')).toEqual([
+      ['sh!t!', 'sh!t!', 'latin'],
+      ['sh!t', 'sh!t', 'latin'],
+      ['sh', 'sh', 'latin'],
+      ['t', 't', 'latin'],
+    ]);
+  });
+
+  it('does not split at $ on either end of a Word', () => {
+    expect(words('$hit$')).toEqual([['$hit$', '$hit$', 'latin']]);
   });
 });

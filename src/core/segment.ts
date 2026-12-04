@@ -55,15 +55,27 @@ export function segment(input: string): Word[] {
       const isWordChar = wordChars(norm, from, to);
       for (const [wordFrom, wordTo] of runs(from, to, (i) => isWordChar[i - from] === true)) {
         pushWord(wordFrom, wordTo);
-        // Second reading: split at dual-role symbols between two letters (spec §5.3.5).
-        const splits = dualRoleSplits(norm, wordFrom, wordTo);
+        // Second reading (spec §5.3.5): edge sub-Words without the `! | @` edge runs...
+        let coreFrom = wordFrom;
+        while (coreFrom < wordTo && DUAL_ROLE.test(norm[coreFrom] as string)) coreFrom++;
+        let coreTo = wordTo;
+        while (coreTo > coreFrom && DUAL_ROLE.test(norm[coreTo - 1] as string)) coreTo--;
+        const hasLead = coreFrom > wordFrom;
+        const hasTrail = coreTo < wordTo;
+        if (hasLead && hasTrail) {
+          pushWord(wordFrom, coreTo);
+          pushWord(coreFrom, wordTo);
+        }
+        if (hasLead || hasTrail) pushWord(coreFrom, coreTo);
+        // ...then split sub-Words at dual-role symbols between two letters.
+        const splits = dualRoleSplits(norm, coreFrom, coreTo);
         if (splits.length === 0) continue;
-        let subFrom = wordFrom;
+        let subFrom = coreFrom;
         for (const split of splits) {
           pushWord(subFrom, split);
           subFrom = split + 1;
         }
-        pushWord(subFrom, wordTo);
+        pushWord(subFrom, coreTo);
       }
     }
   }
