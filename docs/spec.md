@@ -267,17 +267,23 @@ Output: `norm: string` plus `origStart` / `origEnd` arrays (Int32Array) indexed 
 3. **Lookalike folding** (§5.4) runs on non-Bengali Segments, **before** any further splitting. This keeps `fuсk` (Cyrillic `с`) from being split.
 4. **Word characters:**
    - letters `\p{L}`, marks `\p{M}` and digits `\p{N}`;
-   - leet symbols `@ $ ! |`, when they touch a letter or digit;
+   - runs of leet symbols `@ $ ! |`, when the run touches a letter or digit (so `a$$` is one Word);
    - Wildcards `* # _`, when they touch a word character.
 
    Every other `\p{P}` / `\p{S}` character (emoji included) inside a Segment is an **in-word symbol**.
 5. **Words:** maximal runs of word characters inside a Segment, split at in-word symbols. A Word with no letter (`\p{L}`) is ignored.
-   - **Two readings of dual-role symbols.** When `!`, `|` or `@` sits **between two letters** inside a Word, that symbol can be a leetspeak letter or punctuation. The Word is evaluated both ways:
-     - the **intact Word** (`sh!t` → leet Candidate `shit`);
-     - the **sub-Words** produced by splitting at every such symbol (`fuck!you` → `fuck`, `you`; `bal!bhai` → `bal`, `bhai`).
+   - **Two readings of dual-role symbols.** `!`, `|` and `@` can each be a leetspeak letter or punctuation. They are ambiguous in two positions inside a Word:
+     - **between two letters** (`sh!t`, `fuck!you`, `a|b`);
+     - in a **leading or trailing run** of `!`, `|`, `@` (`fuck!`, `!diot`, `bal!!`).
+
+     The Word is evaluated both ways:
+     - the **intact Word**. Only the `leet` Transformation may consume a dual-role symbol here (`sh!t` → `shit`, `!diot` → `idiot`); `strip-symbols` leaves edge runs in place (§5.5).
+     - the **sub-Words**:
+       - **Edge sub-Words:** the Word without its leading run, without its trailing run, and without both. Each is kept only if it differs from the intact Word and from the others. Examples: `fuck!` → `fuck` (`0..4`); `bal!!` → `bal` (`0..3`); `!diot!` → `!diot`, `diot!`, `diot`.
+       - **Split sub-Words:** the Word without both edge runs, split at every symbol between two letters. Examples: `fuck!you` → `fuck`, `you`; `bal!bhai` → `bal`, `bhai`; `sh!t!` → `sh!t` (edge), `sh`, `t`.
    - Each sub-Word is a full Word in its own right. It has its own offsets into the original text, its own Candidates (§5.5) and its own Allowlist check.
-   - Candidate Matches from both readings go to overlap resolution (§5.11). The intact reading wins when it matches, because its span is longer. Splitting at `$` and at leet digits never happens.
-   - The number of sub-Words is bounded by Word length, so matching stays linear (ADR-0004).
+   - Candidate Matches from all readings go to overlap resolution (§5.11). The intact reading wins when it matches, because its span is longer. When only a sub-Word matches, the edge symbols stay outside the Match, so `clean('fuck!')` keeps the `!` (§5.12). Splitting at `$` and at leet digits never happens.
+   - The number of sub-Words is bounded by Word length (at most three edge sub-Words, plus one per split), so matching stays linear (ADR-0004).
 6. **Routing:**
    - Bengali Words go to the `bn` pipeline.
    - Words that contain at least one Latin letter after lookalike folding go to **both** `en` and `banglish` (each if enabled).
@@ -300,7 +306,7 @@ Each Word yields at most **8** surface Candidates. They are listed in increasing
 | `stretch` | Latin | Collapse every run of ≥ 3 identical letters to 2 letters in one Candidate, and to 1 letter in another. Each is 1 Transformation. |
 | `stretch` | Bengali | Repeated identical marks (run ≥ 2) always collapse to 1. This is a normalization and is not counted. Runs of ≥ 3 identical Clusters collapse to 2 and to 1, counted as `stretch`. |
 | `leet` | Latin, Words with ≥ 1 letter | `0→o 1→i/l !→i \|→l 3→e 4→a @→a 5→s $→s 7→t`. The two readings of `1` give at most two leet Candidates (all `1`→`i`, all `1`→`l`). |
-| `strip-symbols` | all | Remove Wildcards and leet symbols from the Word. Used together with Chunk joining (§5.6). |
+| `strip-symbols` | all | Remove Wildcards and leet symbols from the Word, except a leading or trailing run of `!`, `\|`, `@`, which stays in place: edge sub-Words already give the punctuation reading (§5.3). Used together with Chunk joining (§5.6). |
 | `wildcard` | Latin | See the Wildcard rules below. |
 
 **Wildcard rules:**
@@ -427,6 +433,7 @@ Masking works on the **original** text, Cluster by Cluster, inside each Match's 
 | `f*ck` | `****` |
 | `f🍆ck` | `****` |
 | `sh!t` | `****` |
+| `fuck!` | `****!` |
 | `চোদ` (2 Clusters) | `**` |
 
 The original casing and all text outside Matches are unchanged.
@@ -564,8 +571,8 @@ Tests:
 - `fuckটা` gives a Latin Word and a Bengali Word.
 - `sh!t` and `f**k` are single Words.
 - `fuck!you`, `bal!bhai` and `a|b` give the intact Word plus sub-Words, each with correct original offsets.
-- `sh!t` still matches through the intact Word, and wins over its sub-Words.
-- `!` at either end of a Word (`shit!`) causes no split.
+- Leading or trailing `!`, `|`, `@` give edge sub-Words with correct original offsets: `fuck!` → intact `fuck!` plus `fuck` (`0..4`); `bal!!` → `bal` (`0..3`); `!diot!` → `!diot`, `diot!`, `diot`; `sh!t!` → `sh!t`, `sh`, `t`.
+- `$` at either end of a Word causes no split.
 - `****` gives no Word.
 - `hello,world` gives two Words.
 - Cluster counts: `চোদ` = 2, `ক্ষ` = 1, `👨‍👩‍👧` = 1, `é` (e + combining accent) = 1.
@@ -583,6 +590,8 @@ Tests:
 Tests:
 - `fuuuuck` hits via the 1-letter stretch Candidate; `asssss` via the 2-letter one.
 - `sh1t` and `5h17` hit.
+- `sh!t` and `!diot` hit through the intact Word via `leet`, and win over their sub-Words.
+- `fuck!` hits `fuck` at `0..4` through its edge sub-Word; `strip-symbols` keeps the trailing `!`, so the intact Word does not match.
 - `1` produces both the `i` and `l` readings.
 - `100` and `2024` are never leet-rewritten.
 - `f*ck` and `f**k` hit; `sh_t` hits via `wildcard`; `b_a_l` hits via `strip-symbols`.
