@@ -160,6 +160,7 @@ src/
     cluster.ts             Cluster boundaries (no Intl.Segmenter)
     candidates.ts          surface Candidates + Transformation counting
     join.ts                joined Candidates (separator evasion)
+    allow.ts               Allowlist filtering
     aho-corasick.ts        Embedded Entry automaton
     index-build.ts         Lexicon → lookup tables
     resolve.ts             overlap resolution
@@ -384,6 +385,8 @@ For each surface or joined Candidate:
 - A hit produces a Match whose span is the **whole Word** (or the whole joined span), not just the hit. `root` is the Embedded Entry's Root.
 - Adds the `embedded` Transformation.
 - Example: with `fuck` Embedded, `fuckface` → Match over `fuckface`, root `fuck`.
+- The automaton holds the Embedded Root's key only. Variants of an Embedded Entry match whole words only, because the floor (§4.4) is checked on the Root.
+- A Word with a leading or trailing run of `!`, `|`, `@` gets no Embedded search. Its edge sub-Words get it, so the run stays outside the Match: with `fuck` Embedded, `fuck!` still matches `fuck` at `0..4` and `clean('fuck!')` is `****!` (§5.3, §5.12).
 
 ### 5.10 Phrase Entries
 

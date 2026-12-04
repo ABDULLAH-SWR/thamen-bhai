@@ -1,5 +1,6 @@
+import { type Automaton, createAutomaton } from './aho-corasick';
 import { clusters } from './cluster';
-import { entriesOf, type LanguageRules, rulesOf } from './language';
+import { allowOf, entriesOf, type LanguageRules, rulesOf } from './language';
 import { normalize } from './normalize';
 import type { Script } from './segment';
 import type { Category, Entry, FilterOptions, LangId, LanguageModule, Severity } from './types';
@@ -13,6 +14,10 @@ export interface LanguageIndex extends LanguageRules {
   readonly words: ReadonlyMap<string, Entry>;
   /** Wildcard index: Latin single-word keys of length ≥ 4, bucketed by length (spec §4.3). */
   readonly wildcards: ReadonlyMap<number, readonly (readonly [string, Entry])[]>;
+  /** Allowlist set: keys normalized with NFKC and lowercasing only (spec §4.3). */
+  readonly allow: ReadonlySet<string>;
+  /** Automaton over the index keys of Embedded Roots, found inside Candidates (spec §5.9). */
+  readonly embedded: Automaton<readonly [string, Entry]>;
 }
 
 const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
@@ -66,8 +71,23 @@ export function buildIndexes(
       script,
       words,
       wildcards: script === 'latin' ? buildWildcardIndex(words) : new Map(),
+      embedded: buildEmbeddedAutomaton(words, keyOf),
+      // extraAllow joins the Allowlist of every enabled Language (spec §2.5).
+      allow: new Set([...allowOf(module), ...(options.extraAllow ?? [])].map(indexKey)),
     };
   });
+}
+
+/** Only an Embedded Root is matched inside words; its Variants match whole words only. */
+function buildEmbeddedAutomaton(
+  words: ReadonlyMap<string, Entry>,
+  keyOf: (spelling: string) => string,
+): Automaton<readonly [string, Entry]> {
+  const embedded: (readonly [string, readonly [string, Entry]])[] = [];
+  for (const [key, entry] of words) {
+    if (entry.embedded === true && key === keyOf(entry.root)) embedded.push([key, [key, entry]]);
+  }
+  return createAutomaton(embedded);
 }
 
 function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [string, Entry][]> {

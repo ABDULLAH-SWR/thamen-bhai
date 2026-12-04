@@ -16,10 +16,15 @@ export const testEnEntries: readonly Entry[] = [
   { root: 'bitch', severity: 'severe', category: 'insult' },
   { root: 'pussy', severity: 'severe', category: 'sexual' },
   { root: 'piss', severity: 'mild', category: 'bodily' },
+  { root: 'cunt', severity: 'severe', category: 'sexual', embedded: true },
 ];
+
+/** Words that really collide with an Embedded test Entry. */
+export const testEnAllow: readonly string[] = ['scunthorpe'];
 
 export const testEn = defineLanguage('en', {
   entries: testEnEntries,
+  allow: testEnAllow,
   stems: enStems,
   stackedSuffixLength: enStackedSuffixLength,
 });

@@ -1,3 +1,4 @@
+import { dropAllowed } from './allow';
 import { surfaceCandidates } from './candidates';
 import { buildIndexes, describe, type LanguageIndex } from './index-build';
 import { joinedWords } from './join';
@@ -13,6 +14,8 @@ import type {
   Match,
 } from './types';
 
+const EDGE_RUN = /^[!|@]|[!|@]$/;
+
 /** Builds an immutable Filter from Language modules (spec §2.3, §2.4). */
 export function createFilter(
   options: FilterOptions & { languages: readonly LanguageModule[] },
@@ -23,13 +26,17 @@ export function createFilter(
   const find = (text: string, _options?: FindOptions): Match[] => {
     assertString(text, 'find');
     const matches: Match[] = [];
-    const words = segment(text);
-    for (const word of [...words, ...joinedWords(text, words, maxJoinLength)]) {
+    const segmented = segment(text);
+    const words = [...segmented, ...joinedWords(text, segmented, maxJoinLength)];
+    for (const word of words) {
       const candidates = surfaceCandidates(word);
+      // A Word with an edge run of `! | @` leaves Embedded hits to its edge sub-Words, so
+      // the run stays outside the Match, as for whole-word hits (spec §5.3, §5.12).
+      const embedded = !EDGE_RUN.test(word.text);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
         const hit = candidates
-          .map((candidate) => lookupCandidate(index, candidate.text))
+          .map((candidate) => lookupCandidate(index, candidate.text, embedded))
           .find((found) => found !== undefined);
         if (hit === undefined) continue;
         const { entry } = hit;
@@ -44,7 +51,7 @@ export function createFilter(
         });
       }
     }
-    return resolveOverlaps(matches, text.length);
+    return resolveOverlaps(dropAllowed(matches, words, indexes, text.length), text.length);
   };
 
   return Object.freeze({

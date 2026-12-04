@@ -10,11 +10,21 @@ export interface Hit {
   suffixes: number;
 }
 
-/** Folds and looks up a Candidate, then its suffix-stripped stems if it misses (spec §5.7). */
-export function lookupCandidate(index: LanguageIndex, candidate: string): Hit | undefined {
+/**
+ * Folds and looks up a Candidate, then searches it for Embedded keys, then tries its
+ * suffix-stripped stems (spec §5.7, §5.9). `embedded: false` skips the Embedded search.
+ */
+export function lookupCandidate(
+  index: LanguageIndex,
+  candidate: string,
+  embedded = true,
+): Hit | undefined {
   const text = index.fold === undefined ? candidate : index.fold(candidate);
   const entry = lookupKey(index, text);
   if (entry !== undefined) return { entry, key: text, suffixes: 0 };
+  // Embedded Entries run after folding and before suffix stripping (spec §5.9).
+  const inside = embedded ? index.embedded.search(text) : undefined;
+  if (inside !== undefined) return { entry: inside[1], key: inside[0], suffixes: 0 };
   for (const stem of index.stems?.(text) ?? []) {
     const stemEntry = lookupKey(index, stem.text);
     // Entries with `suffixes: false` match only unstripped Candidates.

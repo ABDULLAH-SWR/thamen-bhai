@@ -1,0 +1,23 @@
+# False-positive Suite: en. One innocent sample per line; find() must return [] for each.
+# Lines starting with # are comments.
+
+# Scunthorpe traps
+global
+herbal
+balcony
+balance
+classic
+assessment
+Scunthorpe
+cocktail
+Middlesex
+Penistone
+grape
+therapist
+analysis
+passion
+compassion
+assassin
+shitake mushrooms
+Dickens
+pass the class

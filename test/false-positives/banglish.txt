@@ -1,0 +1,50 @@
+# False-positive Suite: banglish. One innocent sample per line; find() must return [] for each.
+# Lines starting with # are comments.
+
+# Bangladeshi districts (Latin spellings)
+Dhaka
+Chattogram
+Bogura
+Magura
+Chuadanga
+Khulna
+Barishal
+Sylhet
+Rangpur
+Mymensingh
+Gazipur
+Narayanganj
+Shariatpur
+Bagerhat
+Panchagarh
+Thakurgaon
+Kishoreganj
+Bhola
+
+# Common names
+Iqbal
+Babul
+Fakhrul
+Bulbul
+Shafiqul
+Iqbal Hossain
+Babul Akter
+
+# Food
+bhat
+dal
+bhorta
+shutki
+khichuri
+pitha
+chomchom
+shingara
+fuchka
+chotpoti
+bakorkhani
+morog polao
+
+# Everyday words
+balti
+balish
+balu

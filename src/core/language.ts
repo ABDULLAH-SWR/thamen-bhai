@@ -17,12 +17,14 @@ export interface LanguageRules {
  */
 export interface LanguageData extends LanguageModule, LanguageRules {
   readonly entries: readonly Entry[];
+  /** Allowlist: words that really collide with an Entry (spec §4.2). */
+  readonly allow?: readonly string[];
 }
 
 /** Assembles a Language module from its Lexicon and rules. */
 export function defineLanguage(
   id: LangId,
-  data: LanguageRules & { entries: readonly Entry[] },
+  data: LanguageRules & { entries: readonly Entry[]; allow?: readonly string[] },
 ): LanguageData {
   return Object.freeze({ ...data, id });
 }
@@ -30,6 +32,12 @@ export function defineLanguage(
 /** Reads a module's Lexicon; modules without one contribute no Entries. */
 export function entriesOf(module: LanguageModule): readonly Entry[] {
   return (module as Partial<LanguageData>).entries ?? [];
+}
+
+/** Reads a module's Allowlist; modules without one allow nothing. */
+export function allowOf(module: LanguageModule): readonly string[] {
+  const { allow } = module as Partial<LanguageData>;
+  return Array.isArray(allow) ? allow : [];
 }
 
 /** Reads a module's rules; a module without rules matches only unchanged Candidates. */

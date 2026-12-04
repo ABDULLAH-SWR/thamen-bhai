@@ -1,0 +1,48 @@
+# False-positive Suite: bn. One innocent sample per line; find() must return [] for each.
+# Lines starting with # are comments.
+
+# Bangladeshi districts
+ঢাকা
+চট্টগ্রাম
+বগুড়া
+মাগুরা
+চুয়াডাঙ্গা
+খুলনা
+বরিশাল
+সিলেট
+রংপুর
+ময়মনসিংহ
+গাজীপুর
+নারায়ণগঞ্জ
+শরীয়তপুর
+বাগেরহাট
+পঞ্চগড়
+ঠাকুরগাঁও
+কিশোরগঞ্জ
+ভোলা
+
+# Common names
+ইকবাল
+বাবুল
+ফখরুল
+বুলবুল
+শফিকুল
+
+# Food
+ভাত
+ডাল
+ভর্তা
+শুঁটকি
+খিচুড়ি
+পিঠা
+চমচম
+সিঙ্গারা
+ফুচকা
+চটপটি
+বাকরখানি
+মোরগ পোলাও
+
+# Everyday words
+বালতি
+বালিশ
+বালু
