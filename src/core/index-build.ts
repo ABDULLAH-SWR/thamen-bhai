@@ -11,6 +11,8 @@ export interface LanguageIndex {
   readonly script: Script;
   /** Word index: index key → Entry (spec §4.3). */
   readonly words: ReadonlyMap<string, Entry>;
+  /** Wildcard index: Latin single-word keys of length ≥ 4, bucketed by length (spec §4.3). */
+  readonly wildcards: ReadonlyMap<number, readonly (readonly [string, Entry])[]>;
 }
 
 const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
@@ -45,15 +47,31 @@ export function buildIndexes(
     (categories === undefined || categories.has(entry.category)) &&
     !excluded.has(indexKey(entry.root));
 
-  return options.languages.map((module) => ({
-    lang: module.id,
-    script: module.id === 'bn' ? 'bengali' : 'latin',
-    words: buildWordIndex(
+  return options.languages.map((module) => {
+    const words = buildWordIndex(
       module.id,
       [...entriesOf(module), ...(options.extraWords?.[module.id] ?? [])],
       isSelected,
-    ),
-  }));
+    );
+    const script: Script = module.id === 'bn' ? 'bengali' : 'latin';
+    return {
+      lang: module.id,
+      script,
+      words,
+      wildcards: script === 'latin' ? buildWildcardIndex(words) : new Map(),
+    };
+  });
+}
+
+function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [string, Entry][]> {
+  const buckets = new Map<number, [string, Entry][]>();
+  for (const [key, entry] of words) {
+    if (key.length < 4 || /\s/u.test(key)) continue;
+    const bucket = buckets.get(key.length);
+    if (bucket === undefined) buckets.set(key.length, [[key, entry]]);
+    else bucket.push([key, entry]);
+  }
+  return buckets;
 }
 
 /**

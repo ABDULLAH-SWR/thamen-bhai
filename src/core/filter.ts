@@ -1,4 +1,7 @@
+import { surfaceCandidates } from './candidates';
 import { buildIndexes, describe } from './index-build';
+import { lookupKey } from './lookup';
+import { resolveOverlaps } from './resolve';
 import { segment } from './segment';
 import type {
   CleanOptions,
@@ -19,9 +22,12 @@ export function createFilter(
     assertString(text, 'find');
     const matches: Match[] = [];
     for (const word of segment(text)) {
+      const candidates = surfaceCandidates(word);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
-        const entry = index.words.get(word.text);
+        const entry = candidates
+          .map((candidate) => lookupKey(index, candidate.text))
+          .find((hit) => hit !== undefined);
         if (entry === undefined) continue;
         matches.push({
           start: word.start,
@@ -34,7 +40,7 @@ export function createFilter(
         });
       }
     }
-    return matches;
+    return resolveOverlaps(matches, text.length);
   };
 
   return Object.freeze({
