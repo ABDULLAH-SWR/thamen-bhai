@@ -3,6 +3,7 @@ import { type Candidate, surfaceCandidates } from './candidates';
 import { buildIndexes, describe, type LanguageIndex } from './index-build';
 import { joinedWords } from './join';
 import { lookupCandidate } from './lookup';
+import { maskMatches } from './mask';
 import { findPhrases } from './phrase';
 import { resolveOverlaps } from './resolve';
 import { segment, type Word } from './segment';
@@ -92,9 +93,9 @@ export function createFilter(
       return find(text).length > 0;
     },
     find,
-    clean(text: string, _options?: CleanOptions): string {
+    clean(text: string, options?: CleanOptions): string {
       assertString(text, 'clean');
-      return text;
+      return maskMatches(text, find(text), options);
     },
   });
 }
