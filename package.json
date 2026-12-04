@@ -86,6 +86,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:runtime": "bash test/runtime/smoke.sh",
     "bench": "vitest bench --run",
     "build": "tsdown",
     "check:package": "publint --pack npm --strict && attw --pack . --profile node16",

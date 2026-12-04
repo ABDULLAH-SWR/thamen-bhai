@@ -59,6 +59,30 @@ jobs:
       - name: publint and attw on the packed tarball
         run: npm run check:package
 
+  runtime:
+    name: Runtime smoke (${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun, deno, workerd]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.runtime == 'bun'
+      - uses: denoland/setup-deno@v2
+        if: matrix.runtime == 'deno'
+        with:
+          deno-version: v2.x
+      - run: npm ci
+      - run: npm run build
+      - name: Import the packed package and run check()
+        run: npm run test:runtime -- ${{ matrix.runtime }}
+
   bench:
     name: Benchmarks (informational)
     runs-on: ubuntu-latest
