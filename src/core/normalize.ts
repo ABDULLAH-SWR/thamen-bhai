@@ -1,4 +1,14 @@
-import { baseWithMarks } from './cluster';
+import { classAt as importedClassAt, MARK as importedMark } from './chars';
+import { baseWithMarks as importedBaseWithMarks } from './cluster';
+
+/**
+ * Module-local copies of imported bindings used once per character. Vitest runs the source
+ * through Vite's SSR transform, which reads an imported binding through a getter on every
+ * use; copies keep tests as fast as the bundled package.
+ */
+const classAt = importedClassAt;
+const MARK = importedMark;
+const baseWithMarks = importedBaseWithMarks;
 
 export interface Normalized {
   /** NFKC-normalized, lowercased text with invisible characters removed. */
@@ -9,9 +19,9 @@ export interface Normalized {
   origEnd: Int32Array;
 }
 
-const INVISIBLE = /\u034F|[\u00AD\u200B-\u200D\u2060\uFEFF\u202A-\u202E\u2066-\u2069]/g;
+const INVISIBLE = /͏|[­​-‍⁠﻿‪-‮⁦-⁩]/g;
 /** Variation selectors are removed only inside words; on emoji they are kept. */
-const VARIATION_SELECTOR = /[\uFE00-\uFE0F]/g;
+const VARIATION_SELECTOR = /[︀-️]/g;
 const WORD_BASE = /^[\p{L}\p{N}]/u;
 /**
  * Marks per group, as in Unicode's Stream-Safe Text Format (UAX #15). NFKC reorders the marks
@@ -20,44 +30,101 @@ const WORD_BASE = /^[\p{L}\p{N}]/u;
  */
 const MAX_GROUP_MARKS = 30;
 
+/**
+ * Normalized forms of recent non-ASCII groups. A group is normalized on its own, so its
+ * form never depends on context; text repeats few distinct groups, and a lookup costs far
+ * less than NFKC. Clearing the cache when full keeps memory bounded and the cost per group
+ * O(1) amortized (ADR-0004).
+ */
+const groupCache = new Map<string, string>();
+const GROUP_CACHE_LIMIT = 4096;
+
+function normalizeGroup(group: string): string {
+  let out = groupCache.get(group);
+  if (out === undefined) {
+    out = group.normalize('NFKC').toLowerCase().replace(INVISIBLE, '');
+    if (WORD_BASE.test(out)) out = out.replace(VARIATION_SELECTOR, '');
+    if (groupCache.size >= GROUP_CACHE_LIMIT) groupCache.clear();
+    groupCache.set(group, out);
+  }
+  return out;
+}
+
+/** Whether a mark starts at `index` (no mark is below U+0300). */
+function startsMark(input: string, index: number): boolean {
+  return input.charCodeAt(index) >= 0x0300 && (classAt(input, index) & MARK) !== 0;
+}
+
 /** Offset-tracked normalization (spec §5.2). */
 export function normalize(input: string): Normalized {
-  let norm = '';
-  const starts: number[] = [];
-  const ends: number[] = [];
+  const length = input.length;
+  let starts = new Int32Array(length + 8);
+  let ends = new Int32Array(length + 8);
+  /** Units of `norm` written so far. */
+  let size = 0;
   /**
-   * End in the input of the last non-empty group, extended over invisible groups after it.
-   * Its units get their `ends` only once the next non-empty group starts, so each invisible
-   * group costs O(1) however long the group before it is (ADR-0004).
+   * Units before `settled` have their `ends`. The units of the last non-empty group get
+   * theirs only once the next non-empty group starts, extended over invisible groups after
+   * it, so each invisible group costs O(1) however long the group before it is (ADR-0004).
    */
+  let settled = 0;
   let previousEnd = -1;
-  const settleEnds = (): void => {
-    while (ends.length < starts.length) ends.push(previousEnd);
-  };
   /** Start of invisible text before the first visible group, to fold into that group. */
   let pendingStart = -1;
+  let norm = '';
+  /** Start of a run of single-unit ASCII groups, copied into `norm` at once. */
+  let asciiFrom = -1;
   let start = 0;
-  while (start < input.length) {
-    const end = baseWithMarks(input, start, MAX_GROUP_MARKS);
-    let out = input.slice(start, end).normalize('NFKC').toLowerCase().replace(INVISIBLE, '');
-    if (WORD_BASE.test(out)) out = out.replace(VARIATION_SELECTOR, '');
-    if (out === '') {
-      // An invisible group: its span joins the neighboring group.
-      if (previousEnd >= 0) {
-        previousEnd = end;
-      } else if (pendingStart < 0) {
-        pendingStart = start;
-      }
+  while (start < length) {
+    let end: number;
+    let units: number;
+    if (input.charCodeAt(start) < 0x80 && (start + 1 === length || !startsMark(input, start + 1))) {
+      // An ASCII character without marks: NFKC keeps it, and it is never invisible.
+      end = start + 1;
+      units = 1;
+      if (asciiFrom < 0) asciiFrom = start;
     } else {
-      settleEnds();
-      const groupStart = pendingStart >= 0 ? pendingStart : start;
-      pendingStart = -1;
-      previousEnd = end;
-      for (let k = 0; k < out.length; k++) starts.push(groupStart);
+      if (asciiFrom >= 0) {
+        norm += input.slice(asciiFrom, start).toLowerCase();
+        asciiFrom = -1;
+      }
+      end = baseWithMarks(input, start, MAX_GROUP_MARKS);
+      const out = normalizeGroup(input.slice(start, end));
+      if (out === '') {
+        // An invisible group: its span joins the neighboring group.
+        if (previousEnd >= 0) {
+          previousEnd = end;
+        } else if (pendingStart < 0) {
+          pendingStart = start;
+        }
+        start = end;
+        continue;
+      }
       norm += out;
+      units = out.length;
     }
+    if (size + units > starts.length) {
+      const capacity = Math.max(starts.length * 2, size + units);
+      starts = grow(starts, capacity);
+      ends = grow(ends, capacity);
+    }
+    // Plain loops: a group has few units, and fill() costs a builtin call per group.
+    for (let k = settled; k < size; k++) ends[k] = previousEnd;
+    settled = size;
+    const groupStart = pendingStart >= 0 ? pendingStart : start;
+    for (let k = 0; k < units; k++) starts[size + k] = groupStart;
+    size += units;
+    pendingStart = -1;
+    previousEnd = end;
     start = end;
   }
-  settleEnds();
-  return { norm, origStart: Int32Array.from(starts), origEnd: Int32Array.from(ends) };
+  if (asciiFrom >= 0) norm += input.slice(asciiFrom).toLowerCase();
+  ends.fill(previousEnd, settled, size);
+  return { norm, origStart: starts.slice(0, size), origEnd: ends.slice(0, size) };
+}
+
+function grow(array: Int32Array, capacity: number): Int32Array<ArrayBuffer> {
+  const grown = new Int32Array(capacity);
+  grown.set(array);
+  return grown;
 }

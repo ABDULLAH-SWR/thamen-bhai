@@ -1,8 +1,8 @@
-import { dropAllowed } from './allow';
-import { type Candidate, surfaceCandidates } from './candidates';
+import { allowedWords } from './allow';
+import { type Candidate, surfaceCandidates as importedSurfaceCandidates } from './candidates';
 import { buildIndexes, describe, type LanguageIndex } from './index-build';
-import { joinedWords } from './join';
-import { lookupCandidate } from './lookup';
+import { forEachJoinedWord } from './join';
+import { lookupCandidate as importedLookupCandidate } from './lookup';
 import { maskMatches } from './mask';
 import { findPhrases } from './phrase';
 import { resolveOverlaps } from './resolve';
@@ -18,7 +18,13 @@ import type {
   MatchExplanation,
 } from './types';
 
-const EDGE_RUN = /^[!|@]|[!|@]$/;
+/**
+ * Module-local copies of imported bindings used once per Word. Vitest runs the source
+ * through Vite's SSR transform, which reads an imported binding through a getter on every
+ * use; copies keep tests as fast as the bundled package.
+ */
+const surfaceCandidates = importedSurfaceCandidates;
+const lookupCandidate = importedLookupCandidate;
 
 /** Builds an immutable Filter from Language modules (spec §2.3, §2.4). */
 export function createFilter(
@@ -26,6 +32,7 @@ export function createFilter(
 ): Filter {
   const indexes = buildIndexes(options);
   const maxJoinLength = maxJoinLengthOf(indexes);
+  const phraseIndexes = indexes.filter((index) => index.phrases.size > 0);
 
   const find = (text: string, options?: FindOptions): Match[] => {
     assertString(text, 'find');
@@ -50,14 +57,19 @@ export function createFilter(
       });
     };
     const segmented = segment(text);
-    const words = [...segmented, ...joinedWords(text, segmented, maxJoinLength)];
+    const allowed = allowedWords(indexes, text.length);
+    // Base Candidates of the segmented Words, which Phrase matching reads; kept only when a
+    // Phrase can match.
     const bases = new Map<Word, string>();
-    for (const word of words) {
+    const lookUp = (word: Word): void => {
+      allowed.see(word);
       const candidates = surfaceCandidates(word);
-      bases.set(word, (candidates[0] as Candidate).text);
+      if (phraseIndexes.length > 0 && word.joined !== true) {
+        bases.set(word, (candidates[0] as Candidate).text);
+      }
       // A Word with an edge run of `! | @` leaves Embedded hits to its edge sub-Words, so
       // the run stays outside the Match, as for whole-word hits (spec §5.3, §5.12).
-      const embedded = !EDGE_RUN.test(word.text);
+      const embedded = !hasEdgeRun(word.text);
       for (const index of indexes) {
         if (index.script !== word.script) continue;
         // Each Candidate that hits is a candidate Match; at most 8 per Word (ADR-0004).
@@ -70,9 +82,12 @@ export function createFilter(
           });
         }
       }
-    }
+    };
+    for (const word of segmented) lookUp(word);
+    // Joined Words are looked up as they are made, so they are never all held at once.
+    forEachJoinedWord(text, segmented, maxJoinLength, lookUp);
     // Phrase Entries span consecutive Words of one script (spec §5.10).
-    for (const index of indexes) {
+    for (const index of phraseIndexes) {
       const routed = segmented.filter((word) => word.script === index.script);
       for (const hit of findPhrases(text, routed, bases, index)) {
         push(hit.start, hit.end, hit.entry, index, {
@@ -81,10 +96,19 @@ export function createFilter(
         });
       }
     }
-    const kept = resolveOverlaps(dropAllowed(matches, words, indexes, text.length), text.length);
-    // `explain` is reported only when asked for (spec §5.11.4).
-    if (options?.explain !== true) for (const match of kept) delete match.explain;
-    return kept;
+    const kept = resolveOverlaps(allowed.drop(matches), text.length);
+    // `explain` is reported only when asked for (spec §5.11.4). Copying the few kept Matches
+    // without it is cheaper than deleting the property, which slows the objects down.
+    if (options?.explain === true) return kept;
+    return kept.map(({ start, end, text, root, lang, severity, category }) => ({
+      start,
+      end,
+      text,
+      root,
+      lang,
+      severity,
+      category,
+    }));
   };
 
   return Object.freeze({
@@ -108,10 +132,24 @@ function maxJoinLengthOf(indexes: readonly LanguageIndex[]): number {
   let longestKey = 0;
   let longestSuffixes = 0;
   for (const index of indexes) {
-    for (const key of index.words.keys()) longestKey = Math.max(longestKey, key.length);
+    longestKey = Math.max(longestKey, index.longestKey);
     longestSuffixes = Math.max(longestSuffixes, index.stackedSuffixLength ?? 0);
   }
   return longestKey + longestSuffixes;
+}
+
+/** Whether `text` starts or ends with `! | @`. */
+function hasEdgeRun(text: string): boolean {
+  const first = text.charCodeAt(0);
+  const last = text.charCodeAt(text.length - 1);
+  return (
+    first === 0x21 ||
+    first === 0x7c ||
+    first === 0x40 ||
+    last === 0x21 ||
+    last === 0x7c ||
+    last === 0x40
+  );
 }
 
 function assertString(text: unknown, method: string): asserts text is string {

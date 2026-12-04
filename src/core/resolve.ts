@@ -1,5 +1,12 @@
-import { SEVERITY_RANK } from './index-build';
+import { SEVERITY_RANK as importedSeverityRank } from './index-build';
 import type { LangId, Match } from './types';
+
+/**
+ * Module-local copies of imported bindings used once per comparison. Vitest runs the source
+ * through Vite's SSR transform, which reads an imported binding through a getter on every
+ * use; copies keep tests as fast as the bundled package.
+ */
+const SEVERITY_RANK = importedSeverityRank;
 
 const LANG_RANK: Readonly<Record<LangId, number>> = { en: 0, banglish: 1, bn: 2 };
 
@@ -22,11 +29,16 @@ export function resolveOverlaps(matches: readonly Match[], inputLength: number):
   const covered = new Uint8Array(inputLength);
   const kept: Match[] = [];
   for (const match of ranked) {
-    if (covered.subarray(match.start, match.end).includes(1)) continue;
+    if (isCovered(covered, match.start, match.end)) continue;
     covered.fill(1, match.start, match.end);
     kept.push(match);
   }
   return kept.sort((a, b) => a.start - b.start);
+}
+
+function isCovered(covered: Uint8Array, start: number, end: number): boolean {
+  for (let i = start; i < end; i++) if (covered[i] === 1) return true;
+  return false;
 }
 
 /** Transformations of the Candidate behind a Match; `find` always records them. */

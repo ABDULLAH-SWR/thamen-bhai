@@ -155,6 +155,7 @@ src/
     index.ts               core entry
     filter.ts              createFilter, check/find/clean
     normalize.ts           offset-tracked NFKC, lowercase, invisible-char removal
+    chars.ts               cached Unicode classes per code point (no regex per character)
     segment.ts             chunks, script split, words, single-Cluster detection
     lookalike.ts           Cyrillic/Greek → Latin table
     cluster.ts             Cluster boundaries (no Intl.Segmenter)
@@ -164,6 +165,7 @@ src/
     aho-corasick.ts        Embedded Entry automaton
     phrase.ts              Phrase Entry matching
     index-build.ts         Lexicon → lookup tables
+    key-filter.ts          cheap pre-check before hashing a key for a lookup
     resolve.ts             overlap resolution
     mask.ts                clean() masking
     types.ts

@@ -1,12 +1,15 @@
-import type { Stem } from './suffix';
+import type { StemVisitor } from './suffix';
 import type { Entry, LangId, LanguageModule } from './types';
 
 /** A Language's matching rules. Each module carries its own, so dropping it drops them. */
 export interface LanguageRules {
   /** Folding applied to index keys and Candidates: Phonetic or Bangla Folding. */
   readonly fold?: (text: string) => string;
-  /** Suffix-stripped stems of a Candidate, fewest stripped suffixes first. */
-  readonly stems?: (text: string) => readonly Stem[];
+  /**
+   * Visits the suffix-stripped stems of a Candidate, fewest stripped suffixes first, until
+   * `visit` returns `true`; returns whether it did.
+   */
+  readonly stems?: (text: string, visit: StemVisitor) => boolean;
   /** The largest total length of stacked suffixes that `stems` can strip. */
   readonly stackedSuffixLength?: number;
 }

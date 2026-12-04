@@ -45,6 +45,7 @@ const LETTER = /\p{L}/u;
  * never touched. Each replacement is one UTF-16 unit for one, so offsets are unchanged.
  */
 export function foldLookalikes(segment: string): string {
+  if (!hasLookalike(segment)) return segment;
   let latin = 0;
   let other = 0;
   for (const unit of segment) {
@@ -55,4 +56,15 @@ export function foldLookalikes(segment: string): string {
   let result = '';
   for (const unit of segment) result += LOOKALIKES[unit] ?? unit;
   return result;
+}
+
+/** Whether any unit is in the table, which spans U+03B1–U+051D; most Segments have none. */
+function hasLookalike(segment: string): boolean {
+  for (let i = 0; i < segment.length; i++) {
+    const unit = segment.charCodeAt(i);
+    if (unit >= 0x03b1 && unit <= 0x051d && LOOKALIKES[segment[i] as string] !== undefined) {
+      return true;
+    }
+  }
+  return false;
 }

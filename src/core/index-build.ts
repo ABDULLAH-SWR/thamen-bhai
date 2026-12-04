@@ -1,5 +1,6 @@
 import { type Automaton, createAutomaton } from './aho-corasick';
 import { clusters } from './cluster';
+import { createKeyFilter, type KeyFilter } from './key-filter';
 import { allowOf, entriesOf, type LanguageRules, rulesOf } from './language';
 import { normalize } from './normalize';
 import type { Script } from './segment';
@@ -22,12 +23,18 @@ export interface LanguageIndex extends LanguageRules {
   readonly foldKind: Transformation;
   /** Word index: index key → Entry, for single-word Roots and Variants (spec §4.3). */
   readonly words: ReadonlyMap<string, Entry>;
+  /** Length of the longest key in `words`; a longer key cannot be in it. */
+  readonly longestKey: number;
+  /** Pre-check for `words`, so most misses are found without hashing the key. */
+  readonly wordFilter: KeyFilter;
   /** Phrase index: the key of a Phrase Entry's first word → its Phrases (spec §4.3, §5.10). */
   readonly phrases: ReadonlyMap<string, readonly Phrase[]>;
   /** Wildcard index: Latin single-word keys of length ≥ 4, bucketed by length (spec §4.3). */
   readonly wildcards: ReadonlyMap<number, readonly (readonly [string, Entry])[]>;
   /** Allowlist set: keys normalized with NFKC and lowercasing only (spec §4.3). */
   readonly allow: ReadonlySet<string>;
+  /** Pre-check for `allow`. */
+  readonly allowFilter: KeyFilter;
   /** Automaton over the index keys of Embedded Roots, found inside Candidates (spec §5.9). */
   readonly embedded: Automaton<readonly [string, Entry]>;
 }
@@ -91,17 +98,21 @@ export function buildIndexes(
       isSelected,
     );
     const script: Script = module.id === 'bn' ? 'bengali' : 'latin';
+    // extraAllow joins the Allowlist of every enabled Language (spec §2.5).
+    const allow = new Set([...allowOf(module), ...(options.extraAllow ?? [])].map(indexKey));
     return {
       ...rules,
       lang: module.id,
       script,
       foldKind: module.id === 'bn' ? 'bangla-fold' : 'phonetic-fold',
       words,
+      longestKey: longestKeyOf(words),
+      wordFilter: createKeyFilter(words.keys()),
       phrases,
       wildcards: script === 'latin' ? buildWildcardIndex(words) : new Map(),
       embedded: buildEmbeddedAutomaton(words, keyOf),
-      // extraAllow joins the Allowlist of every enabled Language (spec §2.5).
-      allow: new Set([...allowOf(module), ...(options.extraAllow ?? [])].map(indexKey)),
+      allow,
+      allowFilter: createKeyFilter(allow),
     };
   });
 }
@@ -116,6 +127,12 @@ function buildEmbeddedAutomaton(
     if (entry.embedded === true && key === keyOf(entry.root)) embedded.push([key, [key, entry]]);
   }
   return createAutomaton(embedded);
+}
+
+function longestKeyOf(words: ReadonlyMap<string, Entry>): number {
+  let longest = 0;
+  for (const key of words.keys()) longest = Math.max(longest, key.length);
+  return longest;
 }
 
 function buildWildcardIndex(words: ReadonlyMap<string, Entry>): Map<number, [string, Entry][]> {

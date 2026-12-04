@@ -6,7 +6,7 @@ import type { Transformation } from '../../src/core/types';
 import { testBanglish, testEn } from '../support/test-lexicon';
 
 /** Surface Candidates of the first Word of `input`, as [text, transformations]. */
-function candidates(input: string): [string, Transformation[]][] {
+function candidates(input: string): [string, readonly Transformation[]][] {
   const [word] = segment(input);
   return surfaceCandidates(word as Word).map((c) => [c.text, c.transformations]);
 }

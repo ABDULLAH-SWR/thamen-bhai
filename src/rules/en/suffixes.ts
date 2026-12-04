@@ -1,4 +1,9 @@
-import { type Stem, type SuffixRules, stackedSuffixLength, stripSuffixes } from '../../core/suffix';
+import {
+  createStemmer,
+  type Stemmer,
+  type SuffixRules,
+  stackedSuffixLength,
+} from '../../core/suffix';
 
 /** After these suffixes, a stem ending in a doubled consonant is also tried undoubled. */
 const UNDOUBLE_AFTER: ReadonlySet<string> = new Set(['ing', 'ed', 'er', 'ers', 'in', 'y']);
@@ -12,10 +17,8 @@ const EN_SUFFIXES: SuffixRules = {
     UNDOUBLE_AFTER.has(suffix) && DOUBLED_CONSONANT.test(stem) ? [stem.slice(0, -1)] : [],
 };
 
-/** Stems of an English Candidate, fewest stripped suffixes first. */
-export function enStems(text: string): Stem[] {
-  return stripSuffixes(text, EN_SUFFIXES);
-}
+/** Stems of an English Candidate, fewest stripped suffixes first, until `visit` returns `true`. */
+export const enStems: Stemmer = createStemmer(EN_SUFFIXES);
 
 /** The largest total length of en suffixes stacked on one Candidate (spec §5.6). */
 export const enStackedSuffixLength = stackedSuffixLength(EN_SUFFIXES);

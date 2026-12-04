@@ -1,6 +1,15 @@
-import { WILDCARD } from './candidates';
+import { WILDCARD as importedWildcard } from './candidates';
 import type { LanguageIndex } from './index-build';
+import { mayContain as importedMayContain } from './key-filter';
 import type { Entry, Transformation } from './types';
+
+/**
+ * Module-local copies of imported bindings used once per lookup. Vitest runs the source
+ * through Vite's SSR transform, which reads an imported binding through a getter on every
+ * use; copies keep tests as fast as the bundled package.
+ */
+const WILDCARD = importedWildcard;
+const mayContain = importedMayContain;
 
 /** An Entry found for a Candidate. */
 export interface Hit {
@@ -22,23 +31,26 @@ export function lookupCandidate(
 ): Hit | undefined {
   const text = index.fold === undefined ? candidate : index.fold(candidate);
   // Folding counts only when it changed the Candidate (spec §5.7, §5.8).
-  const folded: Transformation[] = text === candidate ? [] : [index.foldKind];
+  const hit = (entry: Entry, added: readonly Transformation[]): Hit => ({
+    entry,
+    candidate: text,
+    transformations: text === candidate ? [...added] : [index.foldKind, ...added],
+  });
   const entry = lookupKey(index, text);
-  if (entry !== undefined) return { entry, candidate: text, transformations: folded };
+  if (entry !== undefined) return hit(entry, []);
   // Embedded Entries run after folding and before suffix stripping (spec §5.9).
   const inside = embedded ? index.embedded.search(text) : undefined;
-  if (inside !== undefined) {
-    return { entry: inside[1], candidate: text, transformations: [...folded, 'embedded'] };
-  }
-  for (const stem of index.stems?.(text) ?? []) {
-    const stemEntry = lookupKey(index, stem.text);
+  if (inside !== undefined) return hit(inside[1], ['embedded']);
+  if (index.stems === undefined) return undefined;
+  let found: Hit | undefined;
+  index.stems(text, (stem, suffixes) => {
+    const stemEntry = lookupKey(index, stem);
     // Entries with `suffixes: false` match only unstripped Candidates.
-    if (stemEntry !== undefined && stemEntry.suffixes !== false) {
-      const suffixes = new Array<Transformation>(stem.suffixes).fill('suffix');
-      return { entry: stemEntry, candidate: text, transformations: [...folded, ...suffixes] };
-    }
-  }
-  return undefined;
+    if (stemEntry === undefined || stemEntry.suffixes === false) return false;
+    found = hit(stemEntry, new Array<Transformation>(suffixes).fill('suffix'));
+    return true;
+  });
+  return found;
 }
 
 /**
@@ -46,7 +58,11 @@ export function lookupCandidate(
  * letter, with the index keys of equal length (spec §5.5).
  */
 export function lookupKey(index: LanguageIndex, key: string): Entry | undefined {
-  if (!key.includes(WILDCARD)) return index.words.get(key);
+  // No index key is longer, so a longer key misses without hashing it.
+  if (key.length > index.longestKey) return undefined;
+  if (!key.includes(WILDCARD)) {
+    return mayContain(index.wordFilter, key) ? index.words.get(key) : undefined;
+  }
   for (const [indexKey, entry] of index.wildcards.get(key.length) ?? []) {
     if (matchesPattern(key, indexKey)) return entry;
   }

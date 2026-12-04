@@ -96,5 +96,11 @@ function lastWordSuffixes(key: string, phrase: Phrase, index: LanguageIndex): nu
   const target = phrase.words[phrase.words.length - 1] as string;
   if (key === target) return 0;
   if (phrase.entry.suffixes === false) return undefined;
-  return index.stems?.(key).find((stem) => stem.text === target)?.suffixes;
+  let found: number | undefined;
+  index.stems?.(key, (stem, suffixes) => {
+    if (stem !== target) return false;
+    found = suffixes;
+    return true;
+  });
+  return found;
 }
