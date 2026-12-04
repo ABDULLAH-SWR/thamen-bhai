@@ -1,0 +1,170 @@
+import { clusters } from './cluster';
+import { entriesOf } from './language';
+import { normalize } from './normalize';
+import type { Script } from './segment';
+import type { Category, Entry, FilterOptions, LangId, LanguageModule, Severity } from './types';
+
+/** Everything `find` needs for one enabled Language, built once in `createFilter`. */
+export interface LanguageIndex {
+  readonly lang: LangId;
+  /** Words of this script are routed to the Language (spec §5.3.6). */
+  readonly script: Script;
+  /** Word index: index key → Entry (spec §4.3). */
+  readonly words: ReadonlyMap<string, Entry>;
+}
+
+const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
+const SEVERITY_RANK: Readonly<Record<Severity, number>> = { mild: 0, moderate: 1, severe: 2 };
+const SEVERITIES = Object.keys(SEVERITY_RANK) as readonly Severity[];
+const CATEGORIES: readonly Category[] = ['sexual', 'slur', 'insult', 'religious', 'bodily'];
+const LATIN_LETTERS = /(?=\p{L})\p{Script=Latin}/gu;
+
+/**
+ * Validates Filter options and turns the enabled Lexicons into lookup tables (spec §2.5,
+ * §2.6, §4.3). Modules are read structurally, never with `instanceof` (spec §8).
+ */
+export function buildIndexes(
+  options: FilterOptions & { languages: readonly LanguageModule[] },
+): LanguageIndex[] {
+  if (typeof options !== 'object' || options === null) {
+    throw new TypeError('createFilter: options must be an object');
+  }
+  validateLanguages(options.languages);
+  validateExtraWordLanguages(options.extraWords, options.languages);
+  const minSeverity = options.minSeverity ?? 'mild';
+  assertSeverity(minSeverity, 'minSeverity');
+  for (const category of options.categories ?? []) assertCategory(category, 'categories');
+
+  // Entries outside the options are never indexed, so they never compete (spec §2.5).
+  const minRank = SEVERITY_RANK[minSeverity];
+  const categories = options.categories === undefined ? undefined : new Set(options.categories);
+  // Exclusions are compared with normalized Roots only, never Variants.
+  const excluded = new Set((options.exclude ?? []).map(indexKey));
+  const isSelected = (entry: Entry): boolean =>
+    SEVERITY_RANK[entry.severity] >= minRank &&
+    (categories === undefined || categories.has(entry.category)) &&
+    !excluded.has(indexKey(entry.root));
+
+  return options.languages.map((module) => ({
+    lang: module.id,
+    script: module.id === 'bn' ? 'bengali' : 'latin',
+    words: buildWordIndex(
+      module.id,
+      [...entriesOf(module), ...(options.extraWords?.[module.id] ?? [])],
+      isSelected,
+    ),
+  }));
+}
+
+/**
+ * Word index: index key of each single-word Root and Variant → its Entry. Later Entries
+ * replace earlier ones with the same key, so extraWords override built-in Entries; the
+ * option filter runs afterwards on what is left.
+ */
+function buildWordIndex(
+  lang: LangId,
+  entries: readonly Entry[],
+  isSelected: (entry: Entry) => boolean,
+): Map<string, Entry> {
+  const index = new Map<string, Entry>();
+  for (const entry of entries) {
+    validateEntry(entry, lang);
+    for (const spelling of [entry.root, ...(entry.variants ?? [])]) {
+      index.set(indexKey(spelling), entry);
+    }
+  }
+  for (const [key, entry] of index) if (!isSelected(entry)) index.delete(key);
+  return index;
+}
+
+/** Index key of a spelling: normalized exactly like input text (spec §4.3, §5.2). */
+function indexKey(spelling: string): string {
+  return normalize(spelling).norm;
+}
+
+/** Rejects an Entry the engine cannot index (spec §2.6). */
+function validateEntry(entry: Entry, lang: LangId): void {
+  if (typeof entry.root !== 'string' || indexKey(entry.root).trim() === '') {
+    throw new TypeError(
+      `createFilter: an Entry needs a non-empty root, got ${describe(entry.root)}`,
+    );
+  }
+  assertSeverity(entry.severity, `Entry ${describe(entry.root)}`);
+  assertCategory(entry.category, `Entry ${describe(entry.root)}`);
+  if (entry.embedded === true && isPhrase(entry.root)) {
+    throw new TypeError(`createFilter: Phrase Entry ${describe(entry.root)} cannot be embedded`);
+  }
+  if (entry.embedded === true && !meetsEmbeddedFloor(entry.root, lang)) {
+    throw new TypeError(
+      `createFilter: Embedded ${lang} Entry ${describe(entry.root)} is below the floor ` +
+        '(4 Latin letters, or 2 Clusters for bn)',
+    );
+  }
+}
+
+/** A root containing whitespace is a Phrase Entry. */
+function isPhrase(root: string): boolean {
+  return /\s/u.test(indexKey(root).trim());
+}
+
+/** Embedded floor, counted on the Root as written (spec §4.4). */
+function meetsEmbeddedFloor(root: string, lang: LangId): boolean {
+  if (lang === 'bn') return clusters(root).length >= 2;
+  return (root.match(LATIN_LETTERS) ?? []).length >= 4;
+}
+
+function assertSeverity(value: unknown, where: string): asserts value is Severity {
+  if (!(SEVERITIES as readonly unknown[]).includes(value)) {
+    throw new TypeError(`createFilter: invalid Severity ${describe(value)} in ${where}`);
+  }
+}
+
+function assertCategory(value: unknown, where: string): asserts value is Category {
+  if (!(CATEGORIES as readonly unknown[]).includes(value)) {
+    throw new TypeError(`createFilter: invalid Category ${describe(value)} in ${where}`);
+  }
+}
+
+function isLangId(value: unknown): value is LangId {
+  return typeof value === 'string' && (LANG_IDS as readonly string[]).includes(value);
+}
+
+function validateLanguages(languages: unknown): asserts languages is readonly LanguageModule[] {
+  if (!Array.isArray(languages)) {
+    throw new TypeError('createFilter: `languages` must be an array of Language modules');
+  }
+  for (const item of languages) {
+    const id: unknown = typeof item === 'object' && item !== null ? item.id : undefined;
+    if (!isLangId(id)) {
+      throw new TypeError(
+        `createFilter: expected a Language module, got ${describe(item)}. ` +
+          "Import one from 'thamen-bhai/en', 'thamen-bhai/bn' or 'thamen-bhai/banglish'.",
+      );
+    }
+  }
+}
+
+function validateExtraWordLanguages(
+  extraWords: FilterOptions['extraWords'],
+  languages: readonly LanguageModule[],
+): void {
+  if (extraWords === undefined) return;
+  for (const id of Object.keys(extraWords)) {
+    if (!isLangId(id)) {
+      throw new TypeError(`createFilter: unknown LangId ${JSON.stringify(id)} in extraWords`);
+    }
+    if (!languages.some((module) => module.id === id)) {
+      throw new TypeError(
+        `createFilter: extraWords for ${JSON.stringify(id)}, which is not enabled`,
+      );
+    }
+  }
+}
+
+/** A short description of a value for error messages. */
+export function describe(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  if (typeof value === 'string') return JSON.stringify(value);
+  return typeof value;
+}

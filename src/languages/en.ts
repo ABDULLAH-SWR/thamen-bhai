@@ -1,3 +1,4 @@
+import { defineLanguage } from '../core/language';
 import type { LanguageModule } from '../core/types';
 
-export const en: LanguageModule = Object.freeze({ id: 'en' });
+export const en: LanguageModule = defineLanguage('en', { entries: [] });
