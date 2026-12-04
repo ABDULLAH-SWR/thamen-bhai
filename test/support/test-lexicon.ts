@@ -4,6 +4,8 @@ import { defineLanguage } from '../../src/core/language';
 import type { Entry } from '../../src/core/types';
 import { phoneticFold } from '../../src/rules/banglish/fold';
 import { banglishStems } from '../../src/rules/banglish/suffixes';
+import { banglaFold } from '../../src/rules/bn/fold';
+import { bnStems } from '../../src/rules/bn/suffixes';
 import { enStems } from '../../src/rules/en/suffixes';
 
 export const testEnEntries: readonly Entry[] = [
@@ -33,6 +35,22 @@ export const testBanglish = defineLanguage('banglish', {
   stems: banglishStems,
 });
 
-export const testBnEntries: readonly Entry[] = [];
+export const testBnEntries: readonly Entry[] = [
+  { root: 'মাগি', severity: 'severe', category: 'sexual' },
+  { root: 'বাল', severity: 'moderate', category: 'bodily' },
+  { root: 'খানকি', severity: 'severe', category: 'sexual' },
+  { root: 'শুয়োর', severity: 'moderate', category: 'insult' },
+  { root: 'হারামজাদা', severity: 'severe', category: 'insult' },
+  { root: 'বেশ্যা', severity: 'severe', category: 'sexual' },
+  { root: 'ভোদা', severity: 'severe', category: 'sexual' },
+  { root: 'গু', severity: 'mild', category: 'bodily' },
+  // Bangla-script English: a word belongs to the Language whose rules catch it (ADR-0002).
+  { root: 'ফাক', severity: 'severe', category: 'sexual' },
+  { root: 'শিট', severity: 'moderate', category: 'bodily' },
+];
 
-export const testBn = defineLanguage('bn', { entries: testBnEntries });
+export const testBn = defineLanguage('bn', {
+  entries: testBnEntries,
+  fold: banglaFold,
+  stems: bnStems,
+});
