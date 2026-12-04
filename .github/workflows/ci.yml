@@ -58,3 +58,17 @@ jobs:
         run: npm run build
       - name: publint and attw on the packed tarball
         run: npm run check:package
+
+  bench:
+    name: Benchmarks (informational)
+    runs-on: ubuntu-latest
+    # Results are informational and never block a PR (spec §9.1.6).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run bench

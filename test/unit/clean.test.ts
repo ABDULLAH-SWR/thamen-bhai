@@ -56,4 +56,12 @@ describe('clean', () => {
     });
     expect(cleaned).toBe('Oh <bal:banglish:5>, <khankir pola:banglish:12>!');
   });
+
+  it('is not idempotent where a bn Match touches a Latin Word (the §7 exception)', () => {
+    // The mask joins the Latin Word as a Wildcard, which the next clean() reads as a letter.
+    expect(all.clean('shগুt')).toBe('sh*t');
+    expect(all.clean('sh*t')).toBe('****');
+    expect(all.clean('sh গু t')).toBe('sh * t');
+    expect(all.clean('sh * t')).toBe('sh * t');
+  });
 });

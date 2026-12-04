@@ -400,7 +400,7 @@ For each surface or joined Candidate:
 
 ### 5.11 Allowlist, filtering, overlap resolution
 
-1. **Allowlist:** if a Word's normalized text (NFKC + lowercase) is in the Allowlist set of the Language being processed, every candidate Match **fully inside that Word's span** is dropped. A Match that spans several Words is not cancelled by one allowed Word inside it.
+1. **Allowlist:** if a Word's normalized text (NFKC + lowercase), or that text after `strip-symbols` (§5.5), is in the Allowlist set of the Language being processed, every candidate Match **fully inside that Word's span** is dropped. The stripped reading keeps `#scunthorpe` and `_scunthorpe_` allowed. A Match that spans several Words is not cancelled by one allowed Word inside it.
 2. Entries excluded by `minSeverity`, `categories` or `exclude` were never indexed (§2.5).
 3. **Overlap resolution** for `find`. Sort all candidate Matches by:
    1. span length, descending;
@@ -467,7 +467,7 @@ Properties tested on random input, including all three scripts, emoji and invisi
 - For every Match: `0 ≤ start < end ≤ text.length` and `text.slice(start, end) === match.text`.
 - Matches are sorted by `start` and do not overlap.
 - `check(t) === find(t).length > 0`.
-- `clean(clean(t)) === clean(t)` with the default mask.
+- `clean(clean(t)) === clean(t)` with the default mask, except where a `bn` Match touches non-Bengali text (a letter, digit, Wildcard, leet symbol or emoji) with no whitespace or Separator between them. The default mask `*` is also a Wildcard (§5.5), and the script split (§5.3) puts the masked Clusters into the neighboring Latin Word. The next `clean()` can then read them as hidden letters: `shগুt` → `sh*t` → `****`. No matching rule can avoid this, because `sh*t` does read as `shit`.
 - If `find(t)` is empty, `clean(t) === t`.
 
 ---

@@ -68,7 +68,7 @@ function leet(one: 'i' | 'l'): Step {
  * Removes Wildcards and leet symbols, but keeps a leading or trailing run of `! | @`: edge
  * sub-Words already give the punctuation reading of those runs (spec §5.3, §5.5).
  */
-function stripSymbols(text: string): string {
+export function stripSymbols(text: string): string {
   let from = 0;
   while (from < text.length && DUAL_ROLE.test(text[from] as string)) from++;
   let to = text.length;

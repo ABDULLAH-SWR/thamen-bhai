@@ -44,11 +44,20 @@ function joinEmojiSequence(text: string, end: number): number {
   return end;
 }
 
-/** End of one code point plus every `\p{M}` code point after it (a normalization group, §5.2). */
-export function baseWithMarks(text: string, start: number): number {
+/**
+ * End of one code point plus every `\p{M}` code point after it (a normalization group, §5.2),
+ * or plus at most `maxMarks` of them.
+ */
+export function baseWithMarks(
+  text: string,
+  start: number,
+  maxMarks = Number.POSITIVE_INFINITY,
+): number {
   let end = nextCodePoint(text, start);
-  while (end < text.length && MARK.test(codePointAt(text, end))) {
+  let marks = 0;
+  while (end < text.length && marks < maxMarks && MARK.test(codePointAt(text, end))) {
     end = nextCodePoint(text, end);
+    marks++;
   }
   return end;
 }

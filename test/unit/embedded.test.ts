@@ -56,6 +56,11 @@ describe('Allowlist', () => {
     expect(all.find('cunty')).toMatchObject([{ text: 'cunty', root: 'cunt' }]);
   });
 
+  it('protects an allowed Word inside Wildcards and symbols, as in a hashtag', () => {
+    expect(all.find('#Scunthorpe, _scunthorpe_, ***scunthorpe, scun*thorpe')).toEqual([]);
+    expect(all.find('#cunt')).toMatchObject([{ text: '#cunt', root: 'cunt' }]);
+  });
+
   it('adds extraAllow words, written in any casing or composition', () => {
     const cock: Entry = { root: 'cock', severity: 'severe', category: 'sexual', embedded: true };
     const filter = (extraAllow?: readonly string[]) =>
