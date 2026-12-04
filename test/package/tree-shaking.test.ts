@@ -1,22 +1,39 @@
 import { rolldown } from 'rolldown';
-import { describe, expect, it } from 'vitest';
+import { build } from 'tsdown';
+import { beforeAll, describe, expect, it } from 'vitest';
+import packageJson from '../../package.json?raw';
 import { entriesOf } from '../../src/core/language';
 import type { LanguageModule } from '../../src/core/types';
 import { banglish } from '../../src/languages/banglish';
 import { bn } from '../../src/languages/bn';
 
-/** The package's subpaths, served from source as tsdown builds them (tsdown.config.ts). */
-const SUBPATHS: Record<string, string> = {
-  'thamen-bhai': './src/index.ts',
-  'thamen-bhai/core': './src/core/index.ts',
-  'thamen-bhai/en': './src/languages/en.ts',
-  'thamen-bhai/bn': './src/languages/bn.ts',
-  'thamen-bhai/banglish': './src/languages/banglish.ts',
+/**
+ * The package is built here with tsdown.config.ts (JavaScript only), apart from the real
+ * dist/, so the test checks what tsdown actually emits, shared chunks included.
+ */
+const OUT_DIR = 'node_modules/.cache/thamen-bhai-tree-shaking';
+
+type Condition = 'import' | 'require';
+const { name, exports: exportMap } = JSON.parse(packageJson) as {
+  name: string;
+  exports: Record<string, string | Record<Condition, { default: string }>>;
 };
+
+/** Every subpath with code, as `exports` lists it: `.`, `./core`, `./en`, … */
+const SUBPATHS = Object.keys(exportMap).filter((subpath) => subpath !== './package.json');
+
+/** The built file a subpath's condition points to, in OUT_DIR in place of dist/. */
+function builtFile(subpath: string, condition: Condition): string {
+  const target = exportMap[subpath];
+  if (typeof target !== 'object') throw new Error(`exports[${subpath}] has no conditions`);
+  const file = target[condition].default;
+  if (!file.startsWith('./dist/')) throw new Error(`exports[${subpath}] is outside dist/`);
+  return `./${OUT_DIR}/${file.slice('./dist/'.length)}`;
+}
 
 /** Bundles `source` as an app would, with tree-shaking on, and returns the output code. */
 async function bundle(source: string): Promise<string> {
-  const build = await rolldown({
+  const app = await rolldown({
     input: 'app.js',
     logLevel: 'silent',
     plugins: [
@@ -24,9 +41,11 @@ async function bundle(source: string): Promise<string> {
         name: 'app-and-package',
         resolveId(id) {
           if (id === 'app.js') return id;
-          const path = SUBPATHS[id];
+          // `thamen-bhai/core` → exports['./core'], as Node and bundlers resolve it.
+          const subpath = id === name ? '.' : `.${id.slice(name.length)}`;
+          if (!id.startsWith(name) || exportMap[subpath] === undefined) return null;
           // Resolved from the project root, where Vitest runs.
-          return path === undefined ? null : this.resolve(path);
+          return this.resolve(builtFile(subpath, 'import'));
         },
         load(id) {
           return id === 'app.js' ? source : null;
@@ -35,8 +54,8 @@ async function bundle(source: string): Promise<string> {
     ],
   });
   // Comments are stripped as in a production build; only code and data can leak.
-  const { output } = await build.generate({ format: 'esm', comments: false });
-  await build.close();
+  const { output } = await app.generate({ format: 'esm', comments: false });
+  await app.close();
   return output.map((chunk) => (chunk.type === 'chunk' ? chunk.code : '')).join('\n');
 }
 
@@ -58,7 +77,26 @@ function bnOrBanglishLeaks(code: string): string[] {
   return markers.filter((marker) => code.includes(marker));
 }
 
-describe('tree-shaking', () => {
+describe('tree-shaking of the built package', () => {
+  beforeAll(async () => {
+    await build({ outDir: OUT_DIR, dts: false, logLevel: 'silent' });
+  }, 60_000);
+
+  it('builds the import and require file of every subpath in exports', async () => {
+    expect(SUBPATHS).toEqual(['.', './core', './en', './bn', './banglish']);
+    const files = SUBPATHS.flatMap((subpath) => [
+      builtFile(subpath, 'import'),
+      builtFile(subpath, 'require'),
+    ]);
+    // Bundling fails if any of them is missing.
+    const check = await rolldown({ input: files, logLevel: 'silent' });
+    const { output } = await check.generate({ format: 'esm' });
+    await check.close();
+    expect(output.filter((chunk) => chunk.type === 'chunk' && chunk.isEntry)).toHaveLength(
+      files.length,
+    );
+  }, 30_000);
+
   it('drops the bn and banglish modules from an app that imports only core and en', async () => {
     const code = await bundle(
       [
