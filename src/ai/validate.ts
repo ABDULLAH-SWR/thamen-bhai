@@ -74,3 +74,46 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function invalid(message: string): never {
   throw new JudgeError('invalid-response', `invalid Judge result: ${message}`);
 }
+
+/** The fields of an LLM answer (prompt.ts OUTPUT_SCHEMA): all required, no others. */
+const OUTPUT_FIELDS = [
+  'id',
+  'violation',
+  'category',
+  'severity',
+  'target',
+  'confidence',
+  'reason',
+  'manipulation',
+] as const;
+
+/**
+ * Parses an LLM's answer text into a JudgeResult. The answer must be one JSON object with
+ * exactly the schema's fields, and its `id` must be this request's nonce, so a verdict
+ * forged inside the user's text cannot pass for the model's. Anything else throws a
+ * JudgeError of kind `invalid-response`.
+ */
+export function parseJudgeOutput(text: string, nonce: string): JudgeResult {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end < start) invalid('the answer holds no JSON object');
+  let value: unknown;
+  try {
+    value = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    invalid('the answer is not valid JSON');
+  }
+  if (!isRecord(value)) invalid('the answer is not a JSON object');
+  const keys = Object.keys(value);
+  const missing = OUTPUT_FIELDS.filter((field) => !keys.includes(field));
+  const extra = keys.filter((key) => !(OUTPUT_FIELDS as readonly string[]).includes(key));
+  if (missing.length > 0) invalid(`missing ${missing.join(', ')}`);
+  if (extra.length > 0) invalid(`unexpected ${extra.join(', ')}`);
+  if (value.id !== nonce) invalid("`id` is not this request's nonce");
+  const { category, severity, ...rest } = value;
+  return validateResult({
+    ...rest,
+    category: category === 'none' ? undefined : category,
+    severity: severity === 'none' ? undefined : severity,
+  });
+}
