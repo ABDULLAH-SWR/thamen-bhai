@@ -7,6 +7,8 @@ import { banglishStackedSuffixLength, banglishStems } from '../../src/rules/bang
 import { banglaFold } from '../../src/rules/bn/fold';
 import { bnStackedSuffixLength, bnStems } from '../../src/rules/bn/suffixes';
 import { enStackedSuffixLength, enStems } from '../../src/rules/en/suffixes';
+import { hinglishFold } from '../../src/rules/hinglish/fold';
+import { hinglishStackedSuffixLength, hinglishStems } from '../../src/rules/hinglish/suffixes';
 
 export const testEnEntries: readonly Entry[] = [
   { root: 'fuck', variants: ['fuk', 'fck'], severity: 'severe', category: 'sexual' },
@@ -78,4 +80,7 @@ export const testHinglishAllow: readonly string[] = ['lunds'];
 export const testHinglish = defineLanguage('hinglish', {
   entries: testHinglishEntries,
   allow: testHinglishAllow,
+  fold: hinglishFold,
+  stems: hinglishStems,
+  stackedSuffixLength: hinglishStackedSuffixLength,
 });
