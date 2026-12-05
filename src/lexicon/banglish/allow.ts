@@ -19,6 +19,7 @@ export default [
   'luca', // the given name Luca: the key of lucca
   'laura', // the given name Laura: the key of lawra
   'leura', // the place name Leura: the key of lewra
+  'randy', // English randy: final y folds to i, giving randi
   'maggi', // Maggi noodles: the doubled consonant folds, giving magi
   'kuti', // piece, as in kuti kuti: the key of kutti
   'kutir', // cottage: kuti + -r

@@ -11,6 +11,7 @@ import type {
 import { banglish } from './languages/banglish';
 import { bn } from './languages/bn';
 import { en } from './languages/en';
+import { hinglish } from './languages/hinglish';
 
 export type {
   Category,
@@ -27,10 +28,10 @@ export type {
   Transformation,
 } from './core/types';
 
-const ALL_LANGUAGES: readonly LangId[] = ['en', 'bn', 'banglish'];
+const ALL_LANGUAGES: readonly LangId[] = ['en', 'bn', 'banglish', 'hinglish'];
 
 /**
- * Builds an immutable Filter. All three Languages are on by default.
+ * Builds an immutable Filter. All four Languages are on by default.
  *
  * Turning a Language off here only switches it off at runtime; it does not shrink
  * the bundle. Use `thamen-bhai/core` with Language modules for that (ADR-0003).
@@ -79,6 +80,8 @@ function toModule(id: LangId): LanguageModule {
       return bn;
     case 'banglish':
       return banglish;
+    case 'hinglish':
+      return hinglish;
     default:
       throw new TypeError(`createFilter: unknown LangId ${JSON.stringify(id)}`);
   }

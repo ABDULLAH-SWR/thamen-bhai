@@ -10,20 +10,20 @@ import { createFilter } from '../../src/index';
 import { banglish } from '../../src/languages/banglish';
 import { bn } from '../../src/languages/bn';
 import { en } from '../../src/languages/en';
+import { hinglish } from '../../src/languages/hinglish';
 import banglishSuite from '../false-positives/banglish.txt?raw';
 import bnSuite from '../false-positives/bn.txt?raw';
 import enSuite from '../false-positives/en.txt?raw';
+import hinglishSuite from '../false-positives/hinglish.txt?raw';
 import { falsePositives, samples } from '../support/false-positives';
 
 type Fixtures = Record<string, readonly string[]>;
 
-/** The Languages with a shipped Lexicon. */
-type Shipped = Exclude<LangId, 'hinglish'>;
-
-const LANGUAGES: Record<Shipped, LanguageData> = {
+const LANGUAGES: Record<LangId, LanguageData> = {
   en: en as LanguageData,
   bn: bn as LanguageData,
   banglish: banglish as LanguageData,
+  hinglish: hinglish as LanguageData,
 };
 const CATEGORIES: readonly Category[] = ['sexual', 'slur', 'insult', 'religious', 'bodily'];
 
@@ -44,14 +44,14 @@ const fixtureFiles = import.meta.glob<Fixtures>('../fixtures/*/*.ts', {
 
 const lexiconPath = (lang: string, file: string) => `../../src/lexicon/${lang}/${file}.ts`;
 const fixturePath = (lang: string, category: string) => `../fixtures/${lang}/${category}.ts`;
-const entriesIn = (lang: Shipped, category: Category) =>
+const entriesIn = (lang: LangId, category: Category) =>
   (lexiconFiles[lexiconPath(lang, category)] ?? []) as Entry[];
 
-/** Every sample of the False-positive Suite, all three files. */
-const SUITE = [enSuite, bnSuite, banglishSuite].flatMap(samples);
+/** Every sample of the False-positive Suite, all four files. */
+const SUITE = [enSuite, bnSuite, banglishSuite, hinglishSuite].flatMap(samples);
 
 /** An Entry's index key for one spelling, as the engine builds it (spec §4.3, §5.10). */
-function keyOf(lang: Shipped, spelling: string): string {
+function keyOf(lang: LangId, spelling: string): string {
   const { fold } = LANGUAGES[lang];
   return normalize(spelling)
     .norm.trim()
@@ -60,7 +60,7 @@ function keyOf(lang: Shipped, spelling: string): string {
     .join(' ');
 }
 
-describe.each(Object.keys(LANGUAGES) as Shipped[])('Lexicon %s', (lang) => {
+describe.each(Object.keys(LANGUAGES) as LangId[])('Lexicon %s', (lang) => {
   const module = LANGUAGES[lang];
 
   it('has one file per Category plus allow.ts, and nothing else', () => {
@@ -135,13 +135,17 @@ describe.each(Object.keys(LANGUAGES) as Shipped[])('Lexicon %s', (lang) => {
 });
 
 describe.each(
-  (Object.keys(LANGUAGES) as Shipped[]).flatMap((lang) =>
+  (Object.keys(LANGUAGES) as LangId[]).flatMap((lang) =>
     CATEGORIES.map((category) => [lang, category] as const),
   ),
 )('fixtures %s/%s', (lang, category) => {
   const entries = entriesIn(lang, category);
   const fixtures = fixtureFiles[fixturePath(lang, category)] ?? {};
-  const filter = createFilter();
+  // The Entry's own Language must catch the sentence with that Entry. In the default Filter,
+  // another Language may win the same span: hinglish shares Roots such as chutiya with
+  // banglish, which ranks first (spec §5.11.3), so there any Match is enough.
+  const own = createCoreFilter({ languages: [LANGUAGES[lang]] });
+  const all = createFilter();
 
   it('has positive sentences for exactly the Roots of its Lexicon file', () => {
     const roots = entries.map((entry) => entry.root).sort();
@@ -153,9 +157,11 @@ describe.each(
     const misses: string[] = [];
     for (const [root, sentences] of Object.entries(fixtures)) {
       for (const sentence of sentences) {
-        const found = filter.find(sentence);
+        const found = own.find(sentence);
         if (!found.some((match) => match.root === root && match.lang === lang)) {
           misses.push(`${root}: ${sentence} → ${JSON.stringify(found.map((m) => m.root))}`);
+        } else if (!all.check(sentence)) {
+          misses.push(`${root}: ${sentence} → no Match with the default Filter`);
         }
       }
     }

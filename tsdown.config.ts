@@ -7,6 +7,7 @@ export default defineConfig({
     en: 'src/languages/en.ts',
     bn: 'src/languages/bn.ts',
     banglish: 'src/languages/banglish.ts',
+    hinglish: 'src/languages/hinglish.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

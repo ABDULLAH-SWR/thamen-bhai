@@ -15,5 +15,13 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "bench", "tsdown.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "test",
+    "bench",
+    "scripts",
+    "tsdown.config.ts",
+    "vitest.config.ts",
+    "vitest.sweep.config.ts"
+  ]
 }

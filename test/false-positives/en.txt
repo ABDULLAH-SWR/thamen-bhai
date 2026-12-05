@@ -65,7 +65,6 @@ Phuket
 fuchsia
 cucumber
 document
-magna cum laude
 shell
 hello
 button

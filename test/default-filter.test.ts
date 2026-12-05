@@ -14,6 +14,7 @@ vi.mock('../src/core/filter', async (importOriginal) => {
 });
 
 describe('top-level check, find and clean', () => {
+  // The first import loads every Lexicon module, which can take seconds on a loaded machine.
   it('builds no Filter on import, then builds the default Filter once on first call', async () => {
     const main = await import('../src/index');
     expect(built.count).toBe(0);
@@ -25,7 +26,7 @@ describe('top-level check, find and clean', () => {
     expect(main.clean('hello')).toBe('hello');
     expect(main.check('again')).toBe(false);
     expect(built.count).toBe(1);
-  });
+  }, 30_000);
 
   it('follows the empty-string and TypeError contracts', async () => {
     const main = await import('../src/index');

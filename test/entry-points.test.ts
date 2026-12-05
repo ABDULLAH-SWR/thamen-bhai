@@ -5,6 +5,7 @@ import * as main from '../src/index';
 import { banglish } from '../src/languages/banglish';
 import { bn } from '../src/languages/bn';
 import { en } from '../src/languages/en';
+import { hinglish } from '../src/languages/hinglish';
 import { testBanglish, testBn, testEn } from './support/test-lexicon';
 
 describe('entry points', () => {
@@ -20,6 +21,7 @@ describe('entry points', () => {
     expect(en.id).toBe('en');
     expect(bn.id).toBe('bn');
     expect(banglish.id).toBe('banglish');
+    expect(hinglish.id).toBe('hinglish');
   });
 });
 
@@ -28,21 +30,23 @@ describe('main entry with string languages', () => {
     en: [{ root: 'zonk', severity: 'mild', category: 'insult' }],
     bn: [{ root: 'ঝংকা', severity: 'mild', category: 'insult' }],
     banglish: [{ root: 'jhonka', severity: 'mild', category: 'insult' }],
+    hinglish: [{ root: 'ghonta', severity: 'mild', category: 'insult' }],
   } as const;
 
   it('turns on only the named Languages', () => {
     const filter = main.createFilter({ languages: ['bn'], extraWords: { bn: words.bn } });
-    expect(filter.find('zonk ঝংকা jhonka').map((match) => [match.text, match.lang])).toEqual([
+    expect(filter.find('zonk ঝংকা jhonka ghonta').map((match) => [match.text, match.lang])).toEqual([
       ['ঝংকা', 'bn'],
     ]);
   });
 
-  it('turns on all three Languages by default', () => {
+  it('turns on all four Languages by default', () => {
     const filter = main.createFilter({ extraWords: words });
-    expect(filter.find('zonk ঝংকা jhonka').map((match) => match.lang)).toEqual([
+    expect(filter.find('zonk ঝংকা jhonka ghonta').map((match) => match.lang)).toEqual([
       'en',
       'bn',
       'banglish',
+      'hinglish',
     ]);
   });
 

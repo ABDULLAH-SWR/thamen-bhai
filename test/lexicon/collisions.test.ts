@@ -102,3 +102,30 @@ describe('v0.1.2 Lexicon additions', () => {
     expect(roots(text)).toEqual([root]);
   });
 });
+
+describe('Hinglish collisions', () => {
+  it('accepts the documented collisions of lund and laude', () => {
+    expect(roots('Lund')).toEqual(['lund']);
+    expect(roots('summa cum laude')).toEqual(['lund']);
+  });
+
+  it('leaves out mc, bc, bare suar, kamini and kaminey', () => {
+    for (const text of ['mc', 'bc', 'suar', 'Kamini', 'kaminey', 'kamini ful']) {
+      expect(check(text), text).toBe(false);
+    }
+  });
+
+  it('allows the English words that fold onto an Entry', () => {
+    for (const text of ['cut', 'lode', 'tatty', 'randy', 'chute', 'blunder', 'china']) {
+      expect(check(text), text).toBe(false);
+    }
+  });
+
+  it('keeps words that banglish already holds under banglish', () => {
+    expect(find('chutiya harami').map((match) => match.lang)).toEqual(['banglish', 'banglish']);
+    expect(find('chutiye kamine').map((match) => [match.root, match.lang])).toEqual([
+      ['chutiya', 'hinglish'],
+      ['kamina', 'hinglish'],
+    ]);
+  });
+});

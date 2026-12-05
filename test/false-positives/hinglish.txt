@@ -1,0 +1,47 @@
+# False-positive Suite: hinglish. One innocent sample per line; find() must return [] for each.
+# Lines starting with # are comments.
+
+# English words near Hinglish Entries
+what a blunder
+blunders
+Lundgren
+Lundgren and Lundqvist
+China
+Chinese food
+the chinar trees
+cut the onions
+chute
+a cute kitten
+the mother lode
+a tatty old menu
+randy
+gander
+standard
+
+# Names (Hindi, Bangla, English)
+Kamini
+Kamini Roy
+Kamini ful
+Randall
+Gautam
+Bhavna
+
+# Food and restaurant words
+suar er mangsho
+pork vindaloo
+chana masala
+chole bhature
+lauki ki sabzi
+gulab jamun
+tandoori chicken
+dal makhani
+
+# Everyday Hinglish
+kya baat hai
+bahut accha khana tha
+bhai mast tha
+maa ki dal
+maa ka pyaar
+teri maa kaisi hai
+kutte ko khana diya
+ullu dekha raat ko

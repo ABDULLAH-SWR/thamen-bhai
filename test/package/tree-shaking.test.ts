@@ -6,6 +6,7 @@ import { entriesOf } from '../../src/core/language';
 import type { LanguageModule } from '../../src/core/types';
 import { banglish } from '../../src/languages/banglish';
 import { bn } from '../../src/languages/bn';
+import { hinglish } from '../../src/languages/hinglish';
 import tsdownConfig from '../../tsdown.config';
 
 /**
@@ -63,7 +64,7 @@ async function bundle(source: string): Promise<string> {
 }
 
 /**
- * Strings that only the bn or banglish module carries: every Root and Variant of its shipped
+ * Strings that only the bn, banglish or hinglish module carries: every Root and Variant of its shipped
  * Lexicon, and its suffix rules. Bengali script alone is no marker, because the core engine
  * segments Bengali text itself.
  */
@@ -72,10 +73,12 @@ const lexicon = (module: LanguageModule) =>
 const MARKERS = [
   ...lexicon(bn),
   ...lexicon(banglish),
+  ...lexicon(hinglish),
   'গুলো', // bn suffix rules
   'দের',
   'gulo', // banglish suffix rules
   'gula',
+  'iyon', // hinglish suffix rules
 ];
 
 /**
@@ -109,7 +112,7 @@ describe.skipIf(!TSDOWN_SUPPORTED)('tree-shaking of the built package', () => {
   }, 60_000);
 
   it('builds the import and require file of every subpath in exports', async () => {
-    expect(SUBPATHS).toEqual(['.', './core', './en', './bn', './banglish']);
+    expect(SUBPATHS).toEqual(['.', './core', './en', './bn', './banglish', './hinglish']);
     const files = SUBPATHS.flatMap((subpath) => [
       builtFile(subpath, 'import'),
       builtFile(subpath, 'require'),
@@ -123,7 +126,7 @@ describe.skipIf(!TSDOWN_SUPPORTED)('tree-shaking of the built package', () => {
     );
   }, 30_000);
 
-  it('drops the bn and banglish modules from an app that imports only core and en', async () => {
+  it('drops the bn, banglish and hinglish modules from an app that imports only core and en', async () => {
     const code = await bundle(
       [
         "import { createFilter } from 'thamen-bhai/core';",
