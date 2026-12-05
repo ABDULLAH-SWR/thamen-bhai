@@ -1,50 +1,86 @@
 # thamen-bhai
 
-[বাংলায় পড়ুন (README.bn.md)](README.bn.md)
+**Profanity and slur filter for Bangla, Banglish and English, including text that mixes all three.**
+
+English | [বাংলা](README.bn.md)
+
+[![npm version](https://img.shields.io/npm/v/thamen-bhai.svg)](https://www.npmjs.com/package/thamen-bhai)
+[![CI](https://github.com/ABDULLAH-SWR/thamen-bhai/actions/workflows/ci.yml/badge.svg)](https://github.com/ABDULLAH-SWR/thamen-bhai/actions/workflows/ci.yml)
+[![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
+[![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
+[![MIT license](https://img.shields.io/npm/l/thamen-bhai.svg)](LICENSE)
 
 > **Content warning:** this README, the Lexicons under `src/lexicon/` and the test fixtures contain profanity and slurs in Bangla, English and Banglish. They are there so the library can find them.
 
-thamen-bhai ("stop it, brother") finds profanity and slurs in **Bangla**, **English** and **Banglish** text, including code-switched text that mixes all three in one sentence. It reports each Match with its position, Severity and Category, and it can mask them.
+thamen-bhai ("stop it, brother") finds profanity and slurs in chat messages, comments and usernames. It reports each Match with its position, Severity and Category, and it can mask them.
 
-- Zero runtime dependencies, written in TypeScript, ships ESM and CJS.
-- Runs on Node ≥ 20, Bun, Deno, Cloudflare Workers, Vercel Edge and modern browsers. It does not need `Intl.Segmenter`.
-- Catches common evasions: `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, Cyrillic look-alike letters, zero-width characters, and Bangla and Banglish suffixes such as `মাগির` and `magigula`.
-- Avoids the Scunthorpe problem: short Roots match whole words only, so `bal` never fires inside `global`, `Iqbal` or `balcony`.
-- Matching time grows linearly with input length.
-
-Scope is profanity and slurs only. Contact details, spam links, threats and sentiment are out of scope.
-
-## Install
+## Quick start
 
 ```sh
 npm install thamen-bhai
 ```
 
-## Quick start
-
 ```ts
-import { check, find, clean } from 'thamen-bhai';
+import { check, find, clean, createFilter } from 'thamen-bhai';
 
+// English, with common evasions
 check('what the f*ck');                        // true
 check('Global herbal balcony in Scunthorpe');  // false
 
-find('oi shala, ki korsis?');
-// [{ start: 3, end: 8, text: 'shala', root: 'shala', lang: 'banglish',
-//    severity: 'mild', category: 'insult' }]
+// Banglish: spelling variants and suffixes
+check('oi kuttar baccha');                     // true
+check('kal maggi kheye kuti kuti kore kagoj ketechi');  // false
 
-clean('tor baler kotha');  // 'tor ***** kotha'
-clean('ওই খানকি');          // 'ওই ***'
+// Bangla
+clean('ওই কুত্তির বাচ্চা');                       // 'ওই *** বাচ্চা'
+check('কুটির শিল্প');                            // false
+
+// Code-switched: one sentence, three Languages
+find('ভাই tui ekta বোকাচোদা, what the fuck');
+// [
+//   { start: 13, end: 21, text: 'বোকাচোদা', root: 'বোকাচোদা', lang: 'bn', severity: 'severe', category: 'insult' },
+//   { start: 32, end: 36, text: 'fuck', root: 'fuck', lang: 'en', severity: 'severe', category: 'sexual' }
+// ]
+
+// Your own Filter: build once, reuse
+const filter = createFilter({
+  minSeverity: 'moderate',
+  extraWords: { banglish: [{ root: 'gadha', severity: 'moderate', category: 'insult' }] },
+});
+filter.check('oi shala');          // false: 'shala' is mild
+filter.check('tui ekta gadhaa');   // true: your Entry, with Banglish folding
+filter.clean('tor baler kotha');   // 'tor ***** kotha'
 ```
 
-`check`, `find` and `clean` use one default Filter with all three Languages on. It is built on the first call and then reused, so importing the package stays cheap on cold starts.
+## Why thamen-bhai?
 
-### Your own Filter
+- **Built for how Bangla is really typed.** Banglish has no fixed spelling, so Phonetic Folding makes `shala`, `sala` and `shaala` one word. Bangla Folding makes `মাগি` and `মাগী` one word. Bangla and Banglish suffixes are stripped, so `magi` also catches `magigula` and `মাগি` catches `মাগির`.
+- **Catches common evasions:** `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, Cyrillic look-alike letters and zero-width characters.
+- **False-positive guardrails.** Short Roots match whole words only, so `bal` never fires inside `global`, `Iqbal` or `balcony`. A False-positive Suite of districts, names, food and everyday words in both scripts runs in CI, with traps such as `maggi`, `kuti kuti`, `kutir shilpo` and `নেড়ে`. New Embedded Entries need a reviewer's approval.
+- **Explainable.** `find(text, { explain: true })` shows which normalized Candidate matched and which Transformations produced it.
+- **Zero runtime dependencies.** ESM and CJS, TypeScript types included, `sideEffects: false`, published with npm provenance.
+- **Tree-shakeable subpaths.** Import only the Languages you need, and your bundler drops the rest.
+- **Runs everywhere.** Node ≥ 20, Bun, Deno, Cloudflare Workers, Vercel Edge and modern browsers. It does not need `Intl.Segmenter`.
+- **Linear time, no input cap.** Matching time grows linearly with input length.
 
-`createFilter` builds an immutable Filter. Build it once and reuse it: all Lexicon preprocessing happens here.
+Scope is profanity and slurs only. Contact details, spam links, threats and sentiment are out of scope.
+
+## API
+
+| Function | Returns |
+|---|---|
+| `check(text)` | `true` if the text has at least one Match |
+| `find(text, { explain? })` | `Match[]`, sorted by `start`, never overlapping |
+| `clean(text, { mask?, keepFirst?, replacer? })` | The text with every Match masked |
+| `createFilter(options?)` | An immutable `Filter` with its own `check`, `find` and `clean` |
+
+The top-level `check`, `find` and `clean` share one default Filter with all three Languages on. It is built on the first call and then reused, so importing the package stays cheap on cold starts.
+
+### `createFilter(options)`
+
+All Lexicon preprocessing happens in `createFilter`. Build each Filter once and reuse it.
 
 ```ts
-import { createFilter } from 'thamen-bhai';
-
 const filter = createFilter({
   languages: ['en', 'bn'],           // default: all three
   minSeverity: 'moderate',           // drop mild Entries
@@ -59,35 +95,16 @@ filter.find(text, { explain: true });
 filter.clean(text, { mask: '#', keepFirst: true });
 ```
 
-### Slim builds: subpath imports
-
-Every Language module is its own subpath. Import `thamen-bhai/core` and only the Languages you need, and your bundler drops the rest, Lexicon and rules alike:
-
-```ts
-import { createFilter } from 'thamen-bhai/core';
-import { en } from 'thamen-bhai/en';
-import { bn } from 'thamen-bhai/bn';
-
-const filter = createFilter({ languages: [en, bn] });  // modules, not strings
-filter.find('what the fuck, খানকি, khanki');
-// 'fuck' (en) and 'খানকি' (bn); the Banglish 'khanki' is not checked
-```
-
-> **Bundle size vs. runtime toggles.** `createFilter({ languages: ['en'] })` on the main entry switches `bn` and `banglish` off at runtime, but **they stay in your bundle**. Only the subpath API above makes the bundle smaller. The main entry is the easy path; size-sensitive apps opt into `thamen-bhai/core`.
-
-## Languages
-
-A Language is a script plus a set of matching rules, not the origin of a word.
-
-| `lang` | Text | Rules |
+| Option | Default | Meaning |
 |---|---|---|
-| `en` | Latin script | English suffixes (`-ing`, `-ed`, `-er`, `-s`, …), no folding |
-| `banglish` | Bangla written in Latin script | Phonetic Folding (`sh`/`s`, `kh`/`k`, `bh`/`v`, `aa`/`a`, …) and Bangla suffixes on Latin stems (`-er`, `-gula`, `-ta`, …) |
-| `bn` | Bengali script | Bangla Folding (`ি`/`ী`, `শ`/`ষ`/`স`, `ন`/`ণ`, …) and Bangla suffixes (`-ের`, `-গুলো`, `-টা`, …) |
+| `languages` | `['en', 'bn', 'banglish']` | Languages to check. Subpath API: Language modules instead of strings. |
+| `minSeverity` | `'mild'` | Keep Entries at or above this Severity. |
+| `categories` | all five | Keep only these Categories. |
+| `exclude` | `[]` | Built-in Roots to remove. |
+| `extraWords` | `{}` | Your own Entries per Language: `{ root, severity, category, variants?, embedded?, suffixes? }`. They get the same folding and suffix rules as built-in Entries. |
+| `extraAllow` | `[]` | Words that cancel every Match inside them. |
 
-A word belongs to the Language whose rules catch it. So `ফাক` (English in Bengali script) is a `bn` Match, and it is still caught when `en` is off. Latin words go through both `en` and `banglish`; when both match the same text, the `en` Match wins.
-
-## Matches
+### `Match`
 
 ```ts
 interface Match {
@@ -102,14 +119,54 @@ interface Match {
 }
 ```
 
-`find` returns Matches sorted by `start` that never overlap. When Matches overlap, the longest wins, then the higher Severity, then the one with fewer Transformations, then `en` before `banglish`.
+When Matches overlap, the longest wins, then the higher Severity, then the one with fewer Transformations, then `en` before `banglish`.
 
-`find(text, { explain: true })` adds the normalized Candidate that hit and the Transformations that produced it (`leet`, `wildcard`, `join-separated`, `phonetic-fold`, `suffix`, `embedded`, …):
+`explain` lists the Transformations that produced the Match: `lookalike`, `stretch`, `leet`, `strip-symbols`, `wildcard`, `join-separated`, `phonetic-fold`, `bangla-fold`, `suffix` and `embedded`.
 
 ```ts
 find('ওই মাগির বাচ্চা', { explain: true })[0].explain;
 // { candidate: 'মাগির', transformations: ['suffix'] }
 ```
+
+All types (`Match`, `Filter`, `FilterOptions`, `Entry`, `Severity`, `Category`, `LangId`, …) are exported from the package.
+
+## Subpath imports
+
+| Import | Contents |
+|---|---|
+| `thamen-bhai` | `check`, `find`, `clean`, `createFilter` with all three Languages bundled |
+| `thamen-bhai/core` | `createFilter` only, no Lexicon |
+| `thamen-bhai/bn` | The `bn` Language module: Bengali script |
+| `thamen-bhai/banglish` | The `banglish` Language module: Bangla in Latin script |
+| `thamen-bhai/en` | The `en` Language module: English |
+
+For the smallest bundle, import `thamen-bhai/core` and pass the Language modules you need:
+
+```ts
+import { createFilter } from 'thamen-bhai/core';
+import { en } from 'thamen-bhai/en';
+import { bn } from 'thamen-bhai/bn';
+
+const filter = createFilter({ languages: [en, bn] });  // modules, not strings
+filter.find('what the fuck, খানকি, khanki');
+// 'fuck' (en) and 'খানকি' (bn); the Banglish 'khanki' is not checked
+```
+
+> **Bundle size vs. runtime toggles.** `createFilter({ languages: ['en'] })` on the main entry switches `bn` and `banglish` off at runtime, but **they stay in your bundle**. Only the subpath API makes the bundle smaller.
+
+Every entry point works with both `import` and `require`.
+
+## Languages
+
+A Language is a script plus a set of matching rules, not the origin of a word.
+
+| `lang` | Text | Rules |
+|---|---|---|
+| `en` | Latin script | English suffixes (`-ing`, `-ed`, `-er`, `-s`, …), no folding |
+| `banglish` | Bangla written in Latin script | Phonetic Folding (`sh`/`s`, `kh`/`k`, `bh`/`v`, `aa`/`a`, …) and Bangla suffixes on Latin stems (`-er`, `-gula`, `-ta`, …) |
+| `bn` | Bengali script | Bangla Folding (`ি`/`ী`, `শ`/`ষ`/`স`, `ন`/`ণ`, …) and Bangla suffixes (`-ের`, `-গুলো`, `-টা`, …) |
+
+A word belongs to the Language whose rules catch it. So `ফাক` (English in Bengali script) is a `bn` Match, and it is still caught when `en` is off. Latin words go through both `en` and `banglish`; when both match the same text, the `en` Match wins.
 
 ### Severity
 
@@ -118,8 +175,6 @@ find('ওই মাগির বাচ্চা', { explain: true })[0].explain;
 | `mild` | Rude, but common in casual speech | `damn`, `crap`, `shala`, `আবাল` |
 | `moderate` | Clearly vulgar or insulting | `shit`, `bitch`, `bal`, `হারামি` |
 | `severe` | The strongest profanity, and slurs | `fuck`, `khanki`, `মাদারচোদ`, `malaun` |
-
-`minSeverity` keeps Entries at or above the level you pick.
 
 ### Category
 
@@ -145,27 +200,39 @@ find('ওই মাগির বাচ্চা', { explain: true })[0].explain;
 | `fuck!` | `****!` |
 | `ওই খানকি` | `ওই ***` |
 
-Options:
-
 ```ts
-clean('ওই খানকি', { keepFirst: true });             // 'ওই খা**' (the first Cluster stays whole)
-clean('what the fuck', { mask: '#' });              // 'what the ####'
+clean('ওই খানকি', { keepFirst: true });                          // 'ওই খা**' (the first Cluster stays whole)
+clean('what the fuck', { mask: '#' });                           // 'what the ####'
 clean('what the fuck', { replacer: (m) => `[${m.category}]` });  // 'what the [sexual]'
 ```
 
 Text outside Matches, and its casing, is never changed.
 
-## Input size
+## Runtimes
+
+| Runtime | Status |
+|---|---|
+| Node.js ≥ 20 | Tested in CI on 20, 22 and 24, ESM and CJS |
+| Bun | Packed tarball smoke-tested in CI |
+| Deno | Packed tarball smoke-tested in CI |
+| Cloudflare Workers | Packed tarball smoke-tested in CI on workerd |
+| Vercel Edge, modern browsers | Supported: standard ES2020, no Node APIs, no `Intl.Segmenter` |
+
+## Input size and errors
 
 Matching time grows linearly with input length, and CI checks this on inputs up to 100,000 characters. So the library sets **no input-size limit**. Choose your own limit for your platform, as you would for any request body.
-
-## Errors
 
 `check`, `find` and `clean` throw `TypeError` when the input is not a string. An empty string gives `false`, `[]` and `''`. `createFilter` throws `TypeError` for an unknown Language, an invalid Severity or Category, an Entry with an empty Root, or an Embedded Entry that is a phrase or too short.
 
 ## Contributing
 
-The Lexicons are starter lists and need native speakers. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add an Entry, the fixture and False-positive Suite rules, and the licensing policy: Lexicons are original work, never copied from other lists.
+The Lexicons need native speakers. The fastest ways to help:
+
+- [Report a false positive](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=false_positive.yml): innocent text that gets matched.
+- [Request a Lexicon change](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=lexicon_request.yml): a missed word, or a wrong Severity or Category.
+- [Report a bug](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=bug_report.yml).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the fixture and False-positive Suite rules, and the licensing policy: Lexicons are original work, never copied from other lists. Report security issues privately, as described in [SECURITY.md](SECURITY.md). Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
