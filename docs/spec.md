@@ -48,7 +48,7 @@ API names must not use the word "moderation", so the scope can grow later withou
 ### 2.2 Types
 
 ```ts
-export type LangId = 'bn' | 'en' | 'banglish';
+export type LangId = 'bn' | 'en' | 'banglish' | 'hinglish';
 export type Severity = 'mild' | 'moderate' | 'severe';
 export type Category = 'sexual' | 'slur' | 'insult' | 'religious' | 'bodily';
 
@@ -410,7 +410,7 @@ For each surface or joined Candidate:
    1. span length, descending;
    2. Severity, descending (`severe` > `moderate` > `mild`);
    3. Transformation count, ascending;
-   4. Language: `en` before `banglish` before `bn`;
+   4. Language: `en` before `banglish` before `hinglish` before `bn`;
    5. `start`, ascending.
 
    Then select greedily, keeping each Match that does not overlap one already kept. Return the kept Matches sorted by `start`. The order is total, so output is deterministic (ADR-0002).

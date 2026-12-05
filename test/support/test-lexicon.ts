@@ -65,3 +65,17 @@ export const testBn = defineLanguage('bn', {
   stems: bnStems,
   stackedSuffixLength: bnStackedSuffixLength,
 });
+
+export const testHinglishEntries: readonly Entry[] = [
+  { root: 'lund', severity: 'severe', category: 'sexual' },
+  { root: 'kamina', severity: 'moderate', category: 'insult' },
+  { root: 'tatti', severity: 'mild', category: 'bodily' },
+];
+
+/** Words that really collide with a test hinglish Entry. */
+export const testHinglishAllow: readonly string[] = ['lunds'];
+
+export const testHinglish = defineLanguage('hinglish', {
+  entries: testHinglishEntries,
+  allow: testHinglishAllow,
+});

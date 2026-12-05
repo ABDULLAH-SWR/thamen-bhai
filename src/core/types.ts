@@ -1,4 +1,4 @@
-export type LangId = 'bn' | 'en' | 'banglish';
+export type LangId = 'bn' | 'en' | 'banglish' | 'hinglish';
 export type Severity = 'mild' | 'moderate' | 'severe';
 export type Category = 'sexual' | 'slur' | 'insult' | 'religious' | 'bodily';
 

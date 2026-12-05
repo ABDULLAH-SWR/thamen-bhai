@@ -8,7 +8,7 @@ import type { LangId, Match } from './types';
  */
 const SEVERITY_RANK = importedSeverityRank;
 
-const LANG_RANK: Readonly<Record<LangId, number>> = { en: 0, banglish: 1, bn: 2 };
+const LANG_RANK: Readonly<Record<LangId, number>> = { en: 0, banglish: 1, hinglish: 2, bn: 3 };
 
 /**
  * Overlap resolution (spec §5.11.3): rank candidate Matches, keep each one that does not

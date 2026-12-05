@@ -9,6 +9,6 @@ Two Languages can match overlapping text, and so can a Phrase Entry and a single
 1. Longest span.
 2. Higher Severity.
 3. Fewest Transformations.
-4. `en` before `banglish`.
+4. `en` before `banglish` before `hinglish` before `bn`. `hinglish` (Romanized Hindi, added in v0.2) ranks after `banglish`, so a word both Lexicons hold keeps the `lang` it had before.
 
 "Fewest Transformations" replaced an earlier rule, "unfolded beats folded". That rule could never fire, because English never applies Phonetic Folding.

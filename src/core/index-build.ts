@@ -45,7 +45,7 @@ export interface Phrase {
   readonly entry: Entry;
 }
 
-const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'bn'];
+const LANG_IDS: readonly LangId[] = ['en', 'banglish', 'hinglish', 'bn'];
 /** Severities from least to most offensive. */
 export const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
   mild: 0,
@@ -242,7 +242,7 @@ function validateLanguages(languages: unknown): asserts languages is readonly La
     if (!isLangId(id)) {
       throw new TypeError(
         `createFilter: expected a Language module, got ${describe(item)}. ` +
-          "Import one from 'thamen-bhai/en', 'thamen-bhai/bn' or 'thamen-bhai/banglish'.",
+          "Import one from 'thamen-bhai/en', 'thamen-bhai/bn', 'thamen-bhai/banglish' or 'thamen-bhai/hinglish'.",
       );
     }
   }

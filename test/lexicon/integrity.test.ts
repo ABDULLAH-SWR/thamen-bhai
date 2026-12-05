@@ -17,7 +17,10 @@ import { falsePositives, samples } from '../support/false-positives';
 
 type Fixtures = Record<string, readonly string[]>;
 
-const LANGUAGES: Record<LangId, LanguageData> = {
+/** The Languages with a shipped Lexicon. */
+type Shipped = Exclude<LangId, 'hinglish'>;
+
+const LANGUAGES: Record<Shipped, LanguageData> = {
   en: en as LanguageData,
   bn: bn as LanguageData,
   banglish: banglish as LanguageData,
@@ -41,14 +44,14 @@ const fixtureFiles = import.meta.glob<Fixtures>('../fixtures/*/*.ts', {
 
 const lexiconPath = (lang: string, file: string) => `../../src/lexicon/${lang}/${file}.ts`;
 const fixturePath = (lang: string, category: string) => `../fixtures/${lang}/${category}.ts`;
-const entriesIn = (lang: LangId, category: Category) =>
+const entriesIn = (lang: Shipped, category: Category) =>
   (lexiconFiles[lexiconPath(lang, category)] ?? []) as Entry[];
 
 /** Every sample of the False-positive Suite, all three files. */
 const SUITE = [enSuite, bnSuite, banglishSuite].flatMap(samples);
 
 /** An Entry's index key for one spelling, as the engine builds it (spec §4.3, §5.10). */
-function keyOf(lang: LangId, spelling: string): string {
+function keyOf(lang: Shipped, spelling: string): string {
   const { fold } = LANGUAGES[lang];
   return normalize(spelling)
     .norm.trim()
@@ -57,7 +60,7 @@ function keyOf(lang: LangId, spelling: string): string {
     .join(' ');
 }
 
-describe.each(Object.keys(LANGUAGES) as LangId[])('Lexicon %s', (lang) => {
+describe.each(Object.keys(LANGUAGES) as Shipped[])('Lexicon %s', (lang) => {
   const module = LANGUAGES[lang];
 
   it('has one file per Category plus allow.ts, and nothing else', () => {
@@ -132,7 +135,7 @@ describe.each(Object.keys(LANGUAGES) as LangId[])('Lexicon %s', (lang) => {
 });
 
 describe.each(
-  (Object.keys(LANGUAGES) as LangId[]).flatMap((lang) =>
+  (Object.keys(LANGUAGES) as Shipped[]).flatMap((lang) =>
     CATEGORIES.map((category) => [lang, category] as const),
   ),
 )('fixtures %s/%s', (lang, category) => {
