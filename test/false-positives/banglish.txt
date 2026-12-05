@@ -213,3 +213,12 @@ Laura called me
 Leura
 Magura
 mama ki khabar
+
+# Everyday mari / mara and gusti: only the anchored gusti phrases are Entries (ADR-0005)
+mosha mari
+goal mari
+machh mari
+amar ma mara gese
+bap mara chele
+amar gushti r sobai ashse
+gushtir lok

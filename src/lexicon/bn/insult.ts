@@ -39,6 +39,13 @@ export default [
   },
   { root: 'চুদির ভাই', severity: 'severe', category: 'insult' },
   { root: 'তোর মায়েরে চুদি', variants: ['তোর মারে চুদি'], severity: 'severe', category: 'insult' },
+  {
+    root: 'গুষ্টি মারি',
+    variants: ['গুষ্টির মারি', 'গুষ্টি কিলাই', 'চৌদ্দ গুষ্টি মারি', 'চৌদ্দ গুষ্টি চুদি'],
+    severity: 'severe',
+    category: 'insult',
+    note: 'Anchored on গুষ্টি (clan); Bangla Folding makes গুস্টি the same key. মারি alone stays clean: মশা মারি (ADR-0005).',
+  },
   { root: 'কুত্তার বাচ্চা', severity: 'moderate', category: 'insult' },
   {
     root: 'শুয়োরের বাচ্চা',

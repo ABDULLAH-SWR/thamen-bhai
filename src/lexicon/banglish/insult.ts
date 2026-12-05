@@ -66,6 +66,13 @@ export default [
     severity: 'severe',
     category: 'insult',
   },
+  {
+    root: 'gusti mari',
+    variants: ['gustir mari', 'gusti kilai', 'choddo gusti mari', 'choddo gusti chudi'],
+    severity: 'severe',
+    category: 'insult',
+    note: 'Anchored on gusti (clan), which is almost only used this way in curses. gushti folds to gusti. mari alone stays clean: mosha mari, goal mari (ADR-0005).',
+  },
   { root: 'kuttar baccha', severity: 'moderate', category: 'insult' },
   {
     root: 'shuorer baccha',

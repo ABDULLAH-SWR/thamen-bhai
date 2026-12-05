@@ -13,9 +13,10 @@ export default [
   },
   {
     root: 'গু',
+    variants: ['গুয়ের', 'গুয়ে'],
     severity: 'mild',
     category: 'bodily',
-    note: 'One Cluster, so never suffix-stripped down to.',
+    note: 'One Cluster, so never suffix-stripped down to: the inflected গুয়ের and গুয়ে are Variants.',
   },
   {
     root: 'হোগা',
