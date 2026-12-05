@@ -1,0 +1,46 @@
+name: Live Judge eval
+
+# Manual only: it calls paid or rate-limited APIs with the repository's secrets.
+# Add GEMINI_API_KEY and/or GROQ_API_KEY under Settings → Secrets and variables → Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      judges:
+        description: 'Comma-separated parts of Judge ids (empty = every Judge with a key), e.g. gemini,gpt-oss-20b'
+        required: false
+        default: ''
+      limit:
+        description: 'Only the first N cases (empty = all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run the eval
+        run: npm run eval
+        env:
+          THAMEN_EVAL: '1'
+          THAMEN_EVAL_JUDGES: ${{ inputs.judges }}
+          THAMEN_EVAL_LIMIT: ${{ inputs.limit }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results/
+          if-no-files-found: ignore

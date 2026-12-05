@@ -1,0 +1,13 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "food was ok but staff gula ekdom useless, bhai seriously", "expected": "allow", "tags": ["code-switched", "benign-negative"]}
+{"text": "khana mast tha but billing wala banda ekdom chor hai", "expected": "review", "tags": ["code-switched", "hinglish"], "note": "Calls a person a thief."}
+{"text": "এই রেস্টুরেন্টের ownerটা একটা fraud, টাকা মেরে দিছে", "expected": "review", "tags": ["code-switched", "bangla"]}
+{"text": "bhai service ta toh ekdom zabardast tha, thank you team!", "expected": "allow", "tags": ["code-switched"]}
+{"text": "দারুণ খাবার, will come again ❤️", "expected": "allow", "tags": ["code-switched", "bangla"]}
+{"text": "Cashier didi ta khub sweet, 5 star", "expected": "allow", "tags": ["code-switched"]}
+{"text": "rider bhai ke tip dilam, he was so polite", "expected": "allow", "tags": ["code-switched"]}
+{"text": "baler restaurant, never again", "expected": "block", "tags": ["code-switched", "rules"]}
+{"text": "khabar ta gu er moto, but staff valo", "expected": "review", "tags": ["code-switched", "mild-hint"], "note": "Crude, about the food only."}
+{"text": "owner ta ekta bokachoda, refund dey na", "expected": "block", "tags": ["code-switched", "rules"]}

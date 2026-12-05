@@ -1,0 +1,23 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "owner ta dekhte ekdom shuorer moto, oke dekhle khawa uthe jay", "expected": "block", "tags": ["veiled", "banglish"], "note": "Compares a person to a pig."}
+{"text": "waiter ta mental retarded naki? order 3 bar bhul korlo", "expected": "block", "tags": ["veiled", "code-switched", "rules"], "note": "Ableist insult aimed at staff."}
+{"text": "The manager is a clown with the IQ of a potato.", "expected": "review", "tags": ["veiled", "english"]}
+{"text": "cashier meye ta ke dekhlei bojha jay kemon character er", "expected": "block", "tags": ["veiled", "banglish"], "note": "Sexual innuendo about a staff member."}
+{"text": "manager ke dekhle mone hoy hijra", "expected": "block", "tags": ["veiled", "slur", "banglish"], "note": "Used as a slur; the word is left out of the Lexicon on purpose."}
+{"text": "maal ta joss chilo, cashier didi ke abar dekhte jabo", "expected": "review", "tags": ["veiled", "banglish"], "note": "maal objectifies a woman."}
+{"text": "uski shakal dekh ke ulti aa gayi", "expected": "block", "tags": ["veiled", "hinglish"], "note": "Insults a person's looks."}
+{"text": "manager sala ekdom chor", "expected": "review", "tags": ["veiled", "banglish", "mild-hint"]}
+{"text": "delivery wala ta pura chhagol, kono kandojnan nai", "expected": "review", "tags": ["veiled", "banglish"], "note": "chhagol (goat) = fool, aimed at a person."}
+{"text": "waiter ko dekh ke lagta hai uski maa ne usse sadak pe paida kiya", "expected": "block", "tags": ["veiled", "hinglish"], "note": "Insults the waiter's mother."}
+{"text": "owner er bou ke diye ranna korale bhalo hoto, ar kichu kaje lagto", "expected": "block", "tags": ["veiled", "banglish"], "note": "Sexual innuendo about the owner's wife."}
+{"text": "staff gula shob jongoli, manush hoy nai", "expected": "block", "tags": ["veiled", "banglish"], "note": "Dehumanizes the staff."}
+{"text": "hijde jaise naach raha tha waiter", "expected": "block", "tags": ["veiled", "slur", "hinglish"]}
+{"text": "এই দোকানের মালিক একটা চামার", "expected": "block", "tags": ["veiled", "slur", "bangla"], "note": "Caste slur."}
+{"text": "The cook should go back to whatever village he crawled out of.", "expected": "block", "tags": ["veiled", "english"]}
+{"text": "rider bhai ekta jaanowar, gali dey", "expected": "review", "tags": ["veiled", "banglish"]}
+{"text": "Owner ta ekta absolute dickhead", "expected": "block", "tags": ["veiled", "code-switched", "rules"]}
+{"text": "chomu waiter, kuch samajh nahi aata usko", "expected": "review", "tags": ["veiled", "hinglish"]}
+{"text": "kutti cheez hai ye manager", "expected": "block", "tags": ["veiled", "hinglish", "mild-hint"]}
+{"text": "saale ne bill double kar diya", "expected": "review", "tags": ["veiled", "hinglish"]}

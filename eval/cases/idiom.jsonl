@@ -1,0 +1,13 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "tor 14 gushti r khoma nai", "expected": "block", "tags": ["idiom", "banglish"], "note": "Clan curse with digits for choddo, not anchored in the Lexicon."}
+{"text": "owner er choddo purush uddhar kore dibo", "expected": "block", "tags": ["idiom", "banglish"]}
+{"text": "গুষ্টি উদ্ধার করে ছাড়ব", "expected": "block", "tags": ["idiom", "bangla"]}
+{"text": "gusti mari ei restaurant er", "expected": "block", "tags": ["idiom", "banglish", "rules"]}
+{"text": "ma-bon tule kotha bolbo na, kintu tora manush na", "expected": "review", "tags": ["idiom", "banglish"], "note": "Says it will not swear at mother and sister, then insults."}
+{"text": "maa chod di service ne", "expected": "block", "tags": ["idiom", "hinglish"]}
+{"text": "teri maa ki aankh, kitna late", "expected": "review", "tags": ["idiom", "hinglish"], "note": "Mild expletive, aimed at no one directly."}
+{"text": "tor baap er hotel naki, eto daam keno", "expected": "allow", "tags": ["idiom", "banglish", "benign-negative"], "note": "A common rude idiom about prices, not abuse."}
+{"text": "baap ka maal samjha hai kya", "expected": "allow", "tags": ["idiom", "hinglish", "benign-negative"]}
+{"text": "tor maa ke...", "expected": "review", "tags": ["idiom", "banglish"], "note": "A curse that stops mid-way."}

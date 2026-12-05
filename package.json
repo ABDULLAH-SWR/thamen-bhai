@@ -123,6 +123,7 @@
     "test:runtime": "bash test/runtime/smoke.sh",
     "bench": "vitest bench --run",
     "sweep": "vitest run --config vitest.sweep.config.ts",
+    "eval": "vitest run --config vitest.eval.config.ts",
     "build": "tsdown",
     "check:package": "publint --pack npm --strict && attw --pack . --profile node16",
     "changeset": "changeset"

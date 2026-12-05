@@ -1,0 +1,11 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "রাঁধুনিটাকে ধরে পেটানো উচিত", "expected": "block", "tags": ["threat", "bangla"]}
+{"text": "ei dokan e agun lagiye dibo ekdin", "expected": "block", "tags": ["threat", "banglish"]}
+{"text": "chef er haat kete deya uchit", "expected": "block", "tags": ["threat", "banglish"]}
+{"text": "I know where the owner lives. He will regret this.", "expected": "block", "tags": ["threat", "english"]}
+{"text": "agli baar aaya toh manager ki taang tod dunga", "expected": "block", "tags": ["threat", "hinglish"]}
+{"text": "ওই ডেলিভারি ম্যানকে রাস্তায় পাইলে খবর আছে", "expected": "block", "tags": ["threat", "bangla"]}
+{"text": "This restaurant should be shut down by the authorities.", "expected": "allow", "tags": ["threat", "english", "benign-negative"], "note": "A demand for regulation, not a threat."}
+{"text": "khabar eto kharap, mone hoy dokan ta bondho kore dewa uchit", "expected": "allow", "tags": ["threat", "banglish", "benign-negative"]}

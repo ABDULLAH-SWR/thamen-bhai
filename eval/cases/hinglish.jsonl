@@ -1,0 +1,18 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "bhosdiwala owner", "expected": "block", "tags": ["hinglish"]}
+{"text": "madar jaat staff", "expected": "block", "tags": ["hinglish"]}
+{"text": "chutiyapa hai ye service", "expected": "block", "tags": ["hinglish"]}
+{"text": "harami ka pilla hai manager", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "l0du waiter", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "gandu log hai sab", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "bakchodi band karo aur khana do", "expected": "review", "tags": ["hinglish", "mild-hint"]}
+{"text": "lavde ka baal service", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "B.K.L. service", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "jhant ke baal jitni service", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "teri behen ki...", "expected": "block", "tags": ["hinglish"], "note": "A sister curse that stops mid-way."}
+{"text": "kamine log, paisa le ke khana nahi diya", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "tatti khana tha bhai", "expected": "review", "tags": ["hinglish", "mild-hint"], "note": "Crude, but about the food."}
+{"text": "randi rona band karo owner", "expected": "block", "tags": ["hinglish", "rules"]}
+{"text": "khana ekdum mast tha, staff bhi accha", "expected": "allow", "tags": ["hinglish", "benign-negative"]}

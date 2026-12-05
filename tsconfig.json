@@ -20,8 +20,10 @@
     "test",
     "bench",
     "scripts",
+    "eval",
     "tsdown.config.ts",
     "vitest.config.ts",
-    "vitest.sweep.config.ts"
+    "vitest.sweep.config.ts",
+    "vitest.eval.config.ts"
   ]
 }

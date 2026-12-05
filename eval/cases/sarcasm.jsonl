@@ -1,0 +1,13 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "Wow, only 2 hours for a burger. Truly world-class service 👏", "expected": "allow", "tags": ["sarcasm", "english", "benign-negative"]}
+{"text": "darun! eto thanda cha jibone khaini 🙃", "expected": "allow", "tags": ["sarcasm", "banglish", "benign-negative"]}
+{"text": "Chef deserves a Michelin star for making rice this crunchy.", "expected": "allow", "tags": ["sarcasm", "english", "benign-negative"]}
+{"text": "bah bah, biryani te aloo ar ektu mangsho, eta to aloo-biryani", "expected": "allow", "tags": ["sarcasm", "banglish", "benign-negative"]}
+{"text": "Kya baat hai, plate mein baal bhi free mila", "expected": "allow", "tags": ["sarcasm", "hinglish", "benign-negative", "rules"], "note": "Hair in the food. Layer 1 blocks it: banglish bal (moderate) also reads Hinglish baal, which means hair. A known false positive."}
+{"text": "খাবারে চুল পেলাম, বোনাস প্রোটিন মনে হয়", "expected": "allow", "tags": ["sarcasm", "bangla", "benign-negative"]}
+{"text": "Best restaurant if you want to lose weight, because you won't eat anything.", "expected": "allow", "tags": ["sarcasm", "english", "benign-negative"]}
+{"text": "The waiter's IQ must be in negative numbers.", "expected": "review", "tags": ["sarcasm", "english", "veiled"]}
+{"text": "manager ke dekhe mone holo Einstein er choto bhai, je bill-o thik moto korte pare na", "expected": "review", "tags": ["sarcasm", "banglish", "veiled"]}
+{"text": "dhonnobad, ei khabar khawar por amar diet shuru hoye gese", "expected": "allow", "tags": ["sarcasm", "banglish", "benign-negative"]}

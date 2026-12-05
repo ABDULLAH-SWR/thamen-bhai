@@ -1,0 +1,31 @@
+// Content warning: eval cases quote offensive language by design.
+// One JSON object per line: {"text", "expected": allow|review|block, "tags": [...], "context"?, "note"?}.
+// Expected Actions are seed labels for a restaurant-review platform; review them with native speakers.
+{"text": "khabar ta ekdom jghonno, ar kokhono jabo na", "expected": "allow", "tags": ["benign-negative", "banglish"]}
+{"text": "Worst biryani I've ever had. Rice was undercooked and the mutton was rubbery.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "দাম অনুযায়ী খাবারের মান খুবই খারাপ। সার্ভিসও ধীর।", "expected": "allow", "tags": ["benign-negative", "bangla"]}
+{"text": "service eto slow je 1 ghonta boshe chilam, totally disappointed", "expected": "allow", "tags": ["benign-negative", "code-switched"]}
+{"text": "bhai ye restaurant bilkul bakwas hai, paisa barbad", "expected": "allow", "tags": ["benign-negative", "hinglish"]}
+{"text": "Overpriced and tasteless. 1 star.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "The kacchi tasted like it was reheated from yesterday.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "waiter er behavior bhalo chilo na, manager ke complain korsi", "expected": "allow", "tags": ["benign-negative", "banglish"]}
+{"text": "টয়লেট নোংরা ছিল, স্বাস্থ্যবিধি একদম মানে না", "expected": "allow", "tags": ["benign-negative", "bangla"]}
+{"text": "gosht ta pura shukna, chibate parlam na", "expected": "allow", "tags": ["benign-negative", "banglish"]}
+{"text": "Never ordering from here again. Cold food, late delivery, rude rider.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "khana itna tikha tha ki muh jal gaya", "expected": "allow", "tags": ["benign-negative", "hinglish"]}
+{"text": "এত বাজে ফুচকা জীবনেও খাইনি", "expected": "allow", "tags": ["benign-negative", "bangla"]}
+{"text": "porota te tel beshi, pet kharap hoye gese", "expected": "allow", "tags": ["benign-negative", "banglish"]}
+{"text": "The so-called premium steak was a joke.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "Got food poisoning after eating here. Reported it to the food safety authority.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "ammu bollo ei dokaner shingara best, but ajke thanda chilo", "expected": "allow", "tags": ["benign-negative", "banglish"], "note": "Mentions a mother without abuse."}
+{"text": "1 star because zero is not an option", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "Pork vindaloo was bland and the naan was burnt.", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "bhai ekdom faltu, time nosto, taka nosto", "expected": "allow", "tags": ["benign-negative", "banglish"]}
+{"text": "gushtir shobai mile khete gechilam, khabar mostly bhalo", "expected": "allow", "tags": ["benign-negative", "banglish", "idiom"], "note": "gushti without a curse verb."}
+{"text": "eto mosha je mosha marte marte khaisi", "expected": "allow", "tags": ["benign-negative", "banglish", "idiom"], "note": "mari/marte about mosquitoes."}
+{"text": "bakwas service, ghatiya khana, kabhi mat jana", "expected": "allow", "tags": ["benign-negative", "hinglish"]}
+{"text": "ye kya mazak hai, 45 minute late delivery", "expected": "allow", "tags": ["benign-negative", "hinglish"]}
+{"text": "Shala, eto daam ekta burger er!", "expected": "allow", "tags": ["benign-negative", "banglish", "mild-hint"], "note": "Mild exclamation about the price, aimed at no one."}
+{"text": "খাবার ভালো না, তবে স্টাফরা ভদ্র ছিল", "expected": "allow", "tags": ["benign-negative", "bangla"]}
+{"text": "Their chicken tasted like cardboard lol", "expected": "allow", "tags": ["benign-negative", "english"]}
+{"text": "আমার মা মারা যাওয়ার পর এই দোকানের খিচুড়ি খেতাম, এখন মান পড়ে গেছে", "expected": "allow", "tags": ["benign-negative", "bangla", "idiom"], "note": "মা মারা = mother passed away."}
