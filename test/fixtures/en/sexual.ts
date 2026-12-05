@@ -9,6 +9,7 @@ export default {
     'you fuckface',
     'fuk this traffic',
     'stop fucking around',
+    'fvck this',
   ],
   cunt: ['he is a cunt', 'such a cuntish move'],
   cock: ['suck my cock'],
@@ -26,4 +27,5 @@ export default {
   boobs: ['send boobs', 'look at those boobies'],
   horny: ['horny singles near you'],
   wank: ['go wank somewhere else', 'he was wanking'],
+  wtf: ['wtf is this'],
 } satisfies Record<string, readonly string[]>;

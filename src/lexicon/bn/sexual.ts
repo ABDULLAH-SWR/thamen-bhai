@@ -17,7 +17,7 @@ export default [
   },
   {
     root: 'চোদা',
-    variants: ['চোদ', 'চোদন'],
+    variants: ['চোদ', 'চোদন', 'চোদে', 'চোদাস', 'চোদনা', 'চোদু', 'চোদসে', 'চোদবি', 'চোদব'],
     severity: 'severe',
     category: 'sexual',
     note: 'Not Embedded: চোদ্দ (fourteen) contains চোদ.',
@@ -40,14 +40,23 @@ export default [
   },
   {
     root: 'চুতমারানি',
-    variants: ['চুৎমারানি'],
+    variants: ['চুৎমারানি', 'চুত মারানি', 'চোদমারানি'],
     severity: 'severe',
     category: 'sexual',
     note: 'চুৎ folds to চুত্, so চুৎমারানি needs its own Variant.',
   },
   { root: 'গুদমারানি', severity: 'severe', category: 'sexual' },
-  { root: 'লেওড়া', variants: ['ল্যাওড়া'], severity: 'severe', category: 'sexual' },
-  { root: 'রেন্ডি', severity: 'severe', category: 'sexual' },
+  { root: 'লেওড়া', variants: ['ল্যাওড়া', 'লেউড়া'], severity: 'severe', category: 'sexual' },
+  { root: 'রেন্ডি', variants: ['রান্ডি'], severity: 'severe', category: 'sexual' },
+  {
+    root: 'বাঁড়া',
+    severity: 'severe',
+    category: 'sexual',
+    suffixes: false,
+    note: 'Folding drops ঁ, so বাড়া (to grow, to serve food) collides: it is on allow.ts, and no suffixes keeps বাড়ার clean.',
+  },
+  { root: 'পুটকিমারা', severity: 'severe', category: 'sexual' },
+  { root: 'হোগামারানি', severity: 'severe', category: 'sexual' },
   {
     // Bangla-script English: a word belongs to the Language whose rules catch it (ADR-0002).
     root: 'ফাক',

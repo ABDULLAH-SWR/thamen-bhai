@@ -14,7 +14,7 @@ export default [
   { root: 'হারামজাদা', variants: ['হারামজাদি'], severity: 'severe', category: 'insult' },
   { root: 'হারামি', severity: 'moderate', category: 'insult' },
   { root: 'হারামখোর', severity: 'moderate', category: 'insult' },
-  { root: 'বোকাচোদা', variants: ['বোকাচোদ'], severity: 'severe', category: 'insult' },
+  { root: 'বোকাচোদা', variants: ['বোকাচোদ', 'বোকচোদ'], severity: 'severe', category: 'insult' },
   {
     root: 'মাদারচোদ',
     severity: 'severe',
@@ -22,7 +22,15 @@ export default [
     embedded: true,
     note: 'Embedded: catches compounds such as মাদারচোদগুলা.',
   },
-  { root: 'বাইনচোদ', variants: ['বেনচোদ'], severity: 'severe', category: 'insult' },
+  {
+    root: 'বাইনচোদ',
+    variants: ['বেনচোদ', 'বানচোদ', 'বাঞ্চোদ', 'বাইঞ্চোদ', 'ভেনচোদ', 'বোনচোদ'],
+    severity: 'severe',
+    category: 'insult',
+  },
+  { root: 'ধনচোদ', severity: 'severe', category: 'insult' },
+  { root: 'পাগলাচোদা', severity: 'severe', category: 'insult' },
+  { root: 'চোদানির পোলা', severity: 'severe', category: 'insult' },
   {
     root: 'খানকির পোলা',
     variants: ['খানকির ছেলে'],
@@ -47,6 +55,15 @@ export default [
   },
   { root: 'গান্ডু', severity: 'moderate', category: 'insult' },
   {
+    root: 'গান্ডুমারা',
+    severity: 'severe',
+    category: 'insult',
+    note: 'Bangla Folding makes গাণ্ডুমারা the same key.',
+  },
+  { root: 'মাগিবাজ', severity: 'moderate', category: 'insult', note: 'মাগীবাজ folds to it.' },
+  { root: 'লুচ্চা', variants: ['লুইচ্চা'], severity: 'moderate', category: 'insult' },
+  { root: 'বালছাল', severity: 'moderate', category: 'insult' },
+  {
     root: 'কুত্তা',
     variants: ['কুত্তি'],
     severity: 'mild',
@@ -54,10 +71,23 @@ export default [
     note: 'Dog, used as an insult; the everyday word for dog is কুকুর.',
   },
   { root: 'আবাল', severity: 'mild', category: 'insult' },
+  { root: 'ভোদাই', severity: 'mild', category: 'insult', note: 'Fool.' },
+  {
+    root: 'খচ্চর',
+    severity: 'mild',
+    category: 'insult',
+    note: 'Mule, used as an insult; the animal itself is rarely written about.',
+  },
   {
     root: 'টোকাই',
     severity: 'mild',
     category: 'insult',
     note: 'Street child, used as a classist insult.',
+  },
+  {
+    root: 'ফকিন্নি',
+    severity: 'mild',
+    category: 'insult',
+    note: 'Beggar woman, used as a classist insult.',
   },
 ] satisfies Entry[];

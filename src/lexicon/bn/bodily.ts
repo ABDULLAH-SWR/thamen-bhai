@@ -31,6 +31,13 @@ export default [
   },
   { root: 'পুটকি', severity: 'moderate', category: 'bodily' },
   {
+    root: 'গাঁড়',
+    severity: 'moderate',
+    category: 'bodily',
+    suffixes: false,
+    note: 'Folding drops ঁ, so গাড় (bury) collides: it is on allow.ts. No suffixes, so গাড়টা stays clean; গাড়ি (car) never matches.',
+  },
+  {
     root: 'ধোন',
     severity: 'moderate',
     category: 'bodily',

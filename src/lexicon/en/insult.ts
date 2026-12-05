@@ -11,7 +11,8 @@ export default [
     severity: 'severe',
     category: 'insult',
   },
-  { root: 'bitch', severity: 'moderate', category: 'insult' },
+  { root: 'bitch', variants: ['btch'], severity: 'moderate', category: 'insult' },
+  { root: 'stfu', severity: 'mild', category: 'insult', note: 'Shut the fuck up.' },
   { root: 'son of a bitch', severity: 'moderate', category: 'insult' },
   { root: 'bastard', severity: 'moderate', category: 'insult' },
   {

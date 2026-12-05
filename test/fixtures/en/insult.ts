@@ -4,7 +4,8 @@
 
 export default {
   motherfucker: ['you motherfucker', 'shut up mofo'],
-  bitch: ['stop being a bitch', 'quit bitching'],
+  bitch: ['stop being a bitch', 'quit bitching', 'btch'],
+  stfu: ['stfu already'],
   'son of a bitch': ['that son of a bitch lied'],
   bastard: ['you lying bastard'],
   asshole: ['what an asshole', 'arsehole driver'],

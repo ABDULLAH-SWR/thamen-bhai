@@ -7,7 +7,7 @@ import type { Entry } from '../../core/types';
 export default [
   {
     root: 'fuck',
-    variants: ['fuk', 'fck', 'fuq', 'fukk', 'phuck', 'fcuk'],
+    variants: ['fuk', 'fck', 'fuq', 'fukk', 'phuck', 'fcuk', 'fvck'],
     severity: 'severe',
     category: 'sexual',
     embedded: true,
@@ -53,4 +53,10 @@ export default [
   { root: 'boobs', variants: ['boobies'], severity: 'mild', category: 'sexual' },
   { root: 'horny', severity: 'mild', category: 'sexual' },
   { root: 'wank', severity: 'moderate', category: 'sexual' },
+  {
+    root: 'wtf',
+    severity: 'mild',
+    category: 'sexual',
+    note: 'What the fuck; mild, as it is common in casual chat.',
+  },
 ] satisfies Entry[];

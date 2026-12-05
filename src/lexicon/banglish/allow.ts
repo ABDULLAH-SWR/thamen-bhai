@@ -13,6 +13,12 @@ export default [
   'balder', // English balder: bal + -der
   'goo', // English goo: oo folds to u, giving gu
   'coda', // English coda folds to the key of choda
+  'codas', // English codas folds to the key of chodas
+  'cud', // English cud folds to the key of chud
+  'cut', // English cut folds to the key of chut
+  'luca', // the given name Luca: the key of lucca
+  'laura', // the given name Laura: the key of lawra
+  'leura', // the place name Leura: the key of lewra
   'maggi', // Maggi noodles: the doubled consonant folds, giving magi
   'kuti', // piece, as in kuti kuti: the key of kutti
   'kutir', // cottage: kuti + -r
