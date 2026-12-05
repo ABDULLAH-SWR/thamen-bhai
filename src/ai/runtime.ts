@@ -20,21 +20,24 @@ export interface ResponseLike {
   text(): Promise<string>;
 }
 
-/** What the adapters pass to `fetch`. Loose, so a runtime's own `RequestInit` fits. */
+/**
+ * What the adapters pass to `fetch`. Every field fits the `RequestInit` of the DOM, Node and
+ * Workers types, so a runtime's own `fetch` can be passed as a FetchLike.
+ */
 export interface FetchInit {
-  method?: string;
-  headers?: unknown;
-  body?: unknown;
-  signal?: AbortSignalLike | null;
+  method: string;
+  headers: Record<string, string>;
+  body: string;
+  /**
+   * The runtime's own `AbortSignal` (an AbortSignalLike). Typed `any` because the package
+   * cannot name the DOM type, and no narrower type is assignable to every runtime's.
+   */
+  // biome-ignore lint/suspicious/noExplicitAny: must be assignable to any runtime's AbortSignal.
+  signal: any;
 }
 
-/**
- * A `fetch` function. Declared through a method so its parameters are compared bivariantly,
- * which lets a runtime's own `fetch` (DOM, Node or Workers types) be passed as it is.
- */
-export type FetchLike = {
-  fetch(url: string, init: FetchInit): Promise<ResponseLike>;
-}['fetch'];
+/** A `fetch` function. A runtime's own `fetch` fits, as do test doubles. */
+export type FetchLike = (url: string, init: FetchInit) => Promise<ResponseLike>;
 
 interface AbortControllerLike {
   readonly signal: AbortSignalLike;

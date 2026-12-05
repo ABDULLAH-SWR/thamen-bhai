@@ -96,6 +96,16 @@
         "default": "./dist/hinglish.cjs"
       }
     },
+    "./ai": {
+      "import": {
+        "types": "./dist/ai.d.ts",
+        "default": "./dist/ai.js"
+      },
+      "require": {
+        "types": "./dist/ai.d.cts",
+        "default": "./dist/ai.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "engines": {

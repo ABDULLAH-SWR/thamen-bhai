@@ -2,7 +2,7 @@
 import { smoke } from './smoke.js';
 
 export default {
-  fetch() {
-    return new Response(smoke());
+  async fetch() {
+    return new Response(await smoke());
   },
 };

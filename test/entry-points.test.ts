@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as ai from '../src/ai/index';
 import * as core from '../src/core/index';
 import type { LanguageModule } from '../src/core/types';
 import * as main from '../src/index';
@@ -11,6 +12,23 @@ import { testBanglish, testBn, testEn } from './support/test-lexicon';
 describe('entry points', () => {
   it('exports createFilter from the main entry', () => {
     expect(main.createFilter).toBeTypeOf('function');
+  });
+
+  it('exports the hybrid Filter and Judges from the ai entry', () => {
+    const exported = {
+      createHybridFilter: ai.createHybridFilter,
+      customJudge: ai.customJudge,
+      gemini: ai.gemini,
+      groq: ai.groq,
+      openAICompatible: ai.openAICompatible,
+      openai: ai.openai,
+      openrouter: ai.openrouter,
+      JudgeError: ai.JudgeError,
+      isJudgeError: ai.isJudgeError,
+    };
+    for (const [name, value] of Object.entries(exported)) {
+      expect(value, name).toBeTypeOf('function');
+    }
   });
 
   it('exports createFilter from the core entry', () => {

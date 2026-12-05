@@ -1,4 +1,4 @@
-import type { FetchInit, FetchLike, ResponseLike } from '../../src/ai/index';
+import type { AbortSignalLike, FetchInit, FetchLike, ResponseLike } from '../../src/ai/index';
 
 /** One recorded request to a fake fetch, with its body parsed. */
 export interface Sent {
@@ -25,15 +25,15 @@ export function fakeFetch(...replies: (Reply | ((sent: Sent) => Reply | Promise<
   const fetch: FetchLike = (url, init) => {
     const record: Sent = {
       url,
-      headers: init.headers as Record<string, string>,
-      body: JSON.parse(init.body as string) as Record<string, unknown>,
+      headers: init.headers,
+      body: JSON.parse(init.body) as Record<string, unknown>,
       init,
     };
     sent.push(record);
     const next = replies[Math.min(sent.length - 1, replies.length - 1)];
     if (next === undefined) return Promise.reject(new Error('fakeFetch: no reply'));
     return new Promise<ResponseLike>((resolve, reject) => {
-      const signal = init.signal;
+      const signal = init.signal as AbortSignalLike | undefined;
       if (signal?.aborted === true) return reject(signal.reason);
       signal?.addEventListener('abort', () => reject(signal.reason));
       Promise.resolve(typeof next === 'function' ? next(record) : next).then((reply) => {
@@ -56,5 +56,6 @@ export function fakeFetch(...replies: (Reply | ((sent: Sent) => Reply | Promise<
 /** A fetch that never answers, until its signal aborts. */
 export const hangingFetch: FetchLike = (_url, init) =>
   new Promise((_resolve, reject) => {
-    init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    const signal = init.signal as AbortSignalLike | undefined;
+    signal?.addEventListener('abort', () => reject(signal.reason));
   });

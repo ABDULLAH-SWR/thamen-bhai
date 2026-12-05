@@ -81,6 +81,9 @@ const MARKERS = [
   'iyon', // hinglish suffix rules
 ];
 
+/** Strings that only the AI layer carries: its prompt frame and provider endpoints. */
+const AI_MARKERS = ['<<<CONTENT', 'chat/completions', 'generateContent', 'x-goog-api-key'];
+
 /**
  * The markers that appear in `code` as whole string literals. A bare substring test would
  * report short Roots such as `gu` inside engine identifiers.
@@ -112,7 +115,7 @@ describe.skipIf(!TSDOWN_SUPPORTED)('tree-shaking of the built package', () => {
   }, 60_000);
 
   it('builds the import and require file of every subpath in exports', async () => {
-    expect(SUBPATHS).toEqual(['.', './core', './en', './bn', './banglish', './hinglish']);
+    expect(SUBPATHS).toEqual(['.', './core', './en', './bn', './banglish', './hinglish', './ai']);
     const files = SUBPATHS.flatMap((subpath) => [
       builtFile(subpath, 'import'),
       builtFile(subpath, 'require'),
@@ -145,5 +148,27 @@ describe.skipIf(!TSDOWN_SUPPORTED)('tree-shaking of the built package', () => {
     // Every marker is found, so each one is a real test of the bundle above.
     expect(MARKERS.length).toBeGreaterThan(100);
     expect(bnOrBanglishLeaks(code)).toEqual(MARKERS);
+  }, 30_000);
+
+  it('keeps the AI layer out of an app that imports only the main entry', async () => {
+    const code = await bundle(
+      "import { createFilter } from 'thamen-bhai';\nexport const filter = createFilter();",
+    );
+    expect(code).toContain('createFilter');
+    expect(AI_MARKERS.filter((marker) => code.includes(marker))).toEqual([]);
+  }, 30_000);
+
+  it('bundles no Lexicon into an app that imports only the AI layer', async () => {
+    const code = await bundle(
+      [
+        "import { createHybridFilter, gemini, groq } from 'thamen-bhai/ai';",
+        'export const make = (filter) =>',
+        "  createHybridFilter({ filter, judge: [gemini({ apiKey: 'k', model: 'm' }), groq({ apiKey: 'k', model: 'm' })] });",
+      ].join('\n'),
+    );
+    // Every AI marker is found, so the check above is a real test.
+    expect(AI_MARKERS.filter((marker) => code.includes(marker))).toEqual(AI_MARKERS);
+    expect(bnOrBanglishLeaks(code)).toEqual([]);
+    expect(code).not.toContain('madarchod');
   }, 30_000);
 });
