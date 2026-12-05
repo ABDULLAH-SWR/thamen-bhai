@@ -6,10 +6,13 @@ import { entriesOf } from '../../src/core/language';
 import type { LanguageModule } from '../../src/core/types';
 import { banglish } from '../../src/languages/banglish';
 import { bn } from '../../src/languages/bn';
+import tsdownConfig from '../../tsdown.config';
 
 /**
  * The package is built here with tsdown.config.ts (JavaScript only), apart from the real
- * dist/, so the test checks what tsdown actually emits, shared chunks included.
+ * dist/, so the test checks what tsdown actually emits, shared chunks included. The config
+ * is imported (Vitest compiles it) and passed with `config: false`: on Node 20, which cannot
+ * run TypeScript, tsdown would otherwise need the `unrun` loader to read the file.
  */
 const OUT_DIR = 'node_modules/.cache/thamen-bhai-tree-shaking';
 
@@ -85,9 +88,24 @@ function bnOrBanglishLeaks(code: string): string[] {
   );
 }
 
-describe('tree-shaking of the built package', () => {
+/**
+ * tsdown supports Node ^22.18 and later only (its `engines`); on Node 20 its build() fails.
+ * Node 22 and 24 run this check in CI, and Node 20 still runs every library test.
+ */
+const nodeVersion = (globalThis as { process?: { versions?: { node?: string } } }).process?.versions
+  ?.node;
+const [major = 0, minor = 0] = (nodeVersion ?? '0.0').split('.').map(Number);
+const TSDOWN_SUPPORTED = major > 22 || (major === 22 && minor >= 18);
+
+describe.skipIf(!TSDOWN_SUPPORTED)('tree-shaking of the built package', () => {
   beforeAll(async () => {
-    await build({ outDir: OUT_DIR, dts: false, logLevel: 'silent' });
+    await build({
+      ...tsdownConfig,
+      config: false,
+      outDir: OUT_DIR,
+      dts: false,
+      logLevel: 'silent',
+    });
   }, 60_000);
 
   it('builds the import and require file of every subpath in exports', async () => {
