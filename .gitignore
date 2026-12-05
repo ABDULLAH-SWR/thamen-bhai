@@ -1,5 +1,30 @@
+# Dependencies & builds
 node_modules/
 dist/
 coverage/
+*.tsbuildinfo
 *.tgz
+
+# Logs & caches
 *.log
+npm-debug.log*
+.cache/
+.vitest/
+.eslintcache
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Local AI tool state
+.claude/settings.local.json
