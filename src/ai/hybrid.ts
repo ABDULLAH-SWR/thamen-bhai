@@ -1,9 +1,12 @@
 import type { Match, Severity } from '../core/types';
+import { cacheKey, memoryCache } from './cache';
+import { race, sleep, startDeadline } from './deadline';
 import { isJudgeError } from './errors';
 import { OUTPUT_SCHEMA, systemPrompt, userPrompt } from './prompt';
-import { type AbortSignalLike, randomHex } from './runtime';
+import { type AbortSignalLike, now, randomHex } from './runtime';
 import type {
   Action,
+  CachedJudgement,
   Degraded,
   HybridCheckOptions,
   HybridFilter,
@@ -12,19 +15,81 @@ import type {
   JudgeRequest,
   JudgeResult,
   Verdict,
+  VerdictCache,
 } from './types';
 import { cut, validateResult } from './validate';
 
 const SEVERITY_RANK: Readonly<Record<Severity, number>> = { mild: 0, moderate: 1, severe: 2 };
 const ACTIONS: readonly Action[] = ['allow', 'block', 'review'];
+/** Wait before retrying a Judge that gave no Retry-After. */
+const RETRY_DELAY_MS = 250;
+
+/** The outcome of asking the Judge chain once. */
+type Outcome = { readonly answer: CachedJudgement } | { readonly failure: Degraded };
 
 /**
  * Layer 1 rules plus a Judge (ADR-0006). A moderate or severe Match blocks without asking
  * the Judge, and no Judge answer can undo it. Everything else, mild Matches included, goes
- * to the Judge; when no Judge answers, `onJudgeError` decides.
+ * to the Judge chain within `timeoutMs`; when no Judge answers, `onJudgeError` decides.
  */
 export function createHybridFilter(options: HybridOptions): HybridFilter {
   const settings = settingsOf(options);
+  const judgeIds = settings.judges.map((judge) => judge.id);
+  /** Judge runs in progress, by cache key, so identical concurrent checks share one. */
+  const inFlight = new Map<string, Promise<Outcome>>();
+  const breaker = { failures: 0, openUntil: 0 };
+
+  /** Asks each Judge in turn, retrying once where the provider allows, within the budget. */
+  const runChain = async (request: JudgeRequest): Promise<Outcome> => {
+    const deadline = startDeadline(settings.timeoutMs);
+    let failure: Degraded = 'error';
+    try {
+      for (const judge of settings.judges) {
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          if (deadline.expired()) return { failure: 'timeout' };
+          try {
+            const result = validateResult(
+              await race(judge.judge(request, deadline.signal), deadline.signal),
+            );
+            return { answer: { result, judge: judge.id } };
+          } catch (error) {
+            if (deadline.expired()) return { failure: 'timeout' };
+            failure = isJudgeError(error) ? error.kind : 'error';
+            const wait =
+              isJudgeError(error) && error.retryable ? (error.retryAfterMs ?? RETRY_DELAY_MS) : -1;
+            // No retry when the provider says it cannot help, or the wait does not fit.
+            if (attempt === 2 || wait < 0 || wait >= deadline.remaining()) break;
+            try {
+              await sleep(wait, deadline.signal);
+            } catch {
+              return { failure: 'timeout' };
+            }
+          }
+        }
+      }
+      return { failure };
+    } finally {
+      deadline.dispose();
+    }
+  };
+
+  /** Runs the chain unless the circuit is open, and keeps the breaker and cache current. */
+  const ask = async (request: JudgeRequest, key: string): Promise<Outcome> => {
+    if (breaker.failures >= settings.breakerFailures && now() < breaker.openUntil) {
+      return { failure: 'circuit-open' };
+    }
+    const outcome = await runChain(request);
+    if ('answer' in outcome) {
+      breaker.failures = 0;
+      await safely(() => settings.cache?.set(key, outcome.answer, settings.cacheTtlMs));
+    } else {
+      breaker.failures++;
+      if (breaker.failures >= settings.breakerFailures) {
+        breaker.openUntil = now() + settings.breakerCooldownMs;
+      }
+    }
+    return outcome;
+  };
 
   const check = async (text: string, callOptions: HybridCheckOptions = {}): Promise<Verdict> => {
     if (typeof text !== 'string') {
@@ -43,33 +108,47 @@ export function createHybridFilter(options: HybridOptions): HybridFilter {
         matches,
       };
     }
-    const context = callOptions.context ?? settings.context;
-    const nonce = randomHex();
-    const aiText = cut(text, settings.maxAiChars);
-    const request: JudgeRequest = {
-      text: aiText,
-      context,
-      hints: matches,
-      messages: {
-        system: systemPrompt(context, settings.policy),
-        user: userPrompt(aiText, nonce, matches),
-      },
-      nonce,
-      schema: OUTPUT_SCHEMA,
-    };
     const signal = callOptions.signal;
-    let failure: Degraded = 'error';
-    for (const judge of settings.judges) {
-      throwIfAborted(signal);
-      try {
-        const result = validateResult(await judge.judge(request, signal ?? NEVER));
-        return judgeVerdict(result, judge.id, matches, settings.thresholds);
-      } catch (error) {
-        throwIfAborted(signal);
-        failure = isJudgeError(error) ? error.kind : 'error';
-      }
+    throwIfAborted(signal);
+    const context = callOptions.context ?? settings.context;
+    const aiText = cut(text, settings.maxAiChars);
+    const key = await cacheKey({
+      judges: judgeIds,
+      context,
+      policy: settings.policy,
+      hints: matches,
+      text: aiText,
+    });
+    const cached = await safely(() => settings.cache?.get(key));
+    if (cached !== undefined) {
+      return {
+        ...judgeVerdict(cached.result, cached.judge, matches, settings.thresholds),
+        cached: true,
+      };
     }
-    return degradedVerdict(failure, settings.onJudgeError, matches);
+    let run = inFlight.get(key);
+    if (run === undefined) {
+      const nonce = randomHex();
+      const request: JudgeRequest = {
+        text: aiText,
+        context,
+        hints: matches,
+        messages: {
+          system: systemPrompt(context, settings.policy),
+          user: userPrompt(aiText, nonce, matches),
+        },
+        nonce,
+        schema: OUTPUT_SCHEMA,
+      };
+      run = ask(request, key).finally(() => inFlight.delete(key));
+      inFlight.set(key, run);
+    }
+    // The run itself ignores callers' signals, because others may share it; a caller that
+    // stops waiting only stops waiting.
+    const outcome = signal === undefined ? await run : await race(run, signal);
+    return 'answer' in outcome
+      ? judgeVerdict(outcome.answer.result, outcome.answer.judge, matches, settings.thresholds)
+      : degradedVerdict(outcome.failure, settings.onJudgeError, matches);
   };
 
   return Object.freeze({ check });
@@ -84,6 +163,11 @@ export interface Settings {
   readonly thresholds: { readonly block: number; readonly review: number };
   readonly onJudgeError: Action;
   readonly maxAiChars: number;
+  readonly timeoutMs: number;
+  readonly cache: VerdictCache | undefined;
+  readonly cacheTtlMs: number;
+  readonly breakerFailures: number;
+  readonly breakerCooldownMs: number;
 }
 
 function settingsOf(options: HybridOptions): Settings {
@@ -109,9 +193,25 @@ function settingsOf(options: HybridOptions): Settings {
   if (!ACTIONS.includes(onJudgeError)) {
     throw new TypeError(`createHybridFilter: invalid onJudgeError ${JSON.stringify(onJudgeError)}`);
   }
-  const maxAiChars = options.maxAiChars ?? 2000;
-  if (!Number.isInteger(maxAiChars) || maxAiChars < 1) {
-    throw new TypeError('createHybridFilter: `maxAiChars` must be a positive integer');
+  const maxAiChars = positiveInteger(options.maxAiChars ?? 2000, 'maxAiChars');
+  const timeoutMs = positiveInteger(options.timeoutMs ?? 2500, 'timeoutMs');
+  const breakerFailures = positiveInteger(
+    options.circuitBreaker?.failures ?? 5,
+    'circuitBreaker.failures',
+  );
+  const breakerCooldownMs = positiveInteger(
+    options.circuitBreaker?.cooldownMs ?? 30_000,
+    'circuitBreaker.cooldownMs',
+  );
+  let cache: VerdictCache | undefined;
+  let cacheTtlMs = 24 * 60 * 60 * 1000;
+  const option = options.cache;
+  if (option === undefined || (option !== false && !isStore(option))) {
+    const limits = option ?? {};
+    cacheTtlMs = positiveInteger(limits.ttlMs ?? cacheTtlMs, 'cache.ttlMs');
+    cache = memoryCache(positiveInteger(limits.max ?? 500, 'cache.max'), cacheTtlMs);
+  } else if (option !== false) {
+    cache = option;
   }
   return {
     filter,
@@ -121,7 +221,41 @@ function settingsOf(options: HybridOptions): Settings {
     thresholds: { block, review },
     onJudgeError,
     maxAiChars,
+    timeoutMs,
+    cache,
+    cacheTtlMs,
+    breakerFailures,
+    breakerCooldownMs,
   };
+}
+
+function isStore(value: object): value is VerdictCache {
+  const store = value as Partial<VerdictCache>;
+  const hasGet = typeof store.get === 'function';
+  const hasSet = typeof store.set === 'function';
+  if (hasGet !== hasSet) {
+    throw new TypeError('createHybridFilter: a custom `cache` needs both get and set');
+  }
+  return hasGet;
+}
+
+function positiveInteger(value: number, name: string): number {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new TypeError(`createHybridFilter: \`${name}\` must be a positive integer`);
+  }
+  return value;
+}
+
+/**
+ * Runs a cache operation; a failing store counts as a miss. A Verdict never fails because
+ * a cache did.
+ */
+async function safely<T>(operation: () => T | Promise<T>): Promise<T | undefined> {
+  try {
+    return await operation();
+  } catch {
+    return undefined;
+  }
 }
 
 /** The Action a JudgeResult earns under the thresholds. Manipulation never passes unseen. */
@@ -200,13 +334,6 @@ function describeMatches(matches: readonly Match[]): string {
     ? `${shown.join(', ')} and ${matches.length - 3} more`
     : shown.join(', ');
 }
-
-/** A signal that never aborts, for Judges called without one. */
-const NEVER = Object.freeze({
-  aborted: false,
-  addEventListener() {},
-  removeEventListener() {},
-});
 
 /** Rejects with the caller's reason once the caller has stopped waiting. */
 function throwIfAborted(signal: AbortSignalLike | undefined): void {
