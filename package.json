@@ -1,6 +1,6 @@
 {
   "name": "thamen-bhai",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Zero-dependency profanity and slur filter for Bangla, Banglish, Hinglish and English, including code-switched text. Finds, explains and masks matches, with an optional fetch-based AI layer for intent.",
   "license": "MIT",
   "homepage": "https://github.com/ABDULLAH-SWR/thamen-bhai#readme",
