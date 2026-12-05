@@ -137,6 +137,9 @@ balish mishti
 gur er sandesh
 haleem
 kacchi biryani
+maggi
+Maggi noodles khabo
+ek packet maggi
 
 # Everyday words
 balti
@@ -176,6 +179,9 @@ dhonnobad
 bichana
 gadha
 pagla
+kuti kuti kore kata
+kutir shilpo
+Maggie
 tor sathe kotha ase
 
 # Code-switched sentences

@@ -14,7 +14,7 @@ export default [
   { root: 'হারামজাদা', variants: ['হারামজাদি'], severity: 'severe', category: 'insult' },
   { root: 'হারামি', severity: 'moderate', category: 'insult' },
   { root: 'হারামখোর', severity: 'moderate', category: 'insult' },
-  { root: 'বোকাচোদা', severity: 'severe', category: 'insult' },
+  { root: 'বোকাচোদা', variants: ['বোকাচোদ'], severity: 'severe', category: 'insult' },
   {
     root: 'মাদারচোদ',
     severity: 'severe',
@@ -34,7 +34,7 @@ export default [
   { root: 'কুত্তার বাচ্চা', severity: 'moderate', category: 'insult' },
   {
     root: 'শুয়োরের বাচ্চা',
-    variants: ['শুওরের বাচ্চা'],
+    variants: ['শুওরের বাচ্চা', 'শুয়রের বাচ্চা'],
     severity: 'moderate',
     category: 'insult',
   },
@@ -46,6 +46,13 @@ export default [
     note: 'Also a formal word for a child born outside marriage.',
   },
   { root: 'গান্ডু', severity: 'moderate', category: 'insult' },
+  {
+    root: 'কুত্তা',
+    variants: ['কুত্তি'],
+    severity: 'mild',
+    category: 'insult',
+    note: 'Dog, used as an insult; the everyday word for dog is কুকুর.',
+  },
   { root: 'আবাল', severity: 'mild', category: 'insult' },
   {
     root: 'টোকাই',

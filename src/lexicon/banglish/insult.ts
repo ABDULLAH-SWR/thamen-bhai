@@ -21,7 +21,7 @@ export default [
   { root: 'haramkhor', severity: 'moderate', category: 'insult' },
   {
     root: 'bokachoda',
-    variants: ['bokachuda'],
+    variants: ['bokachuda', 'bokachod'],
     severity: 'severe',
     category: 'insult',
   },
@@ -67,9 +67,10 @@ export default [
   { root: 'gandu', severity: 'moderate', category: 'insult' },
   {
     root: 'kutta',
+    variants: ['kutti'],
     severity: 'mild',
     category: 'insult',
-    note: 'Dog, used as an insult; the everyday word for dog is kukur.',
+    note: 'Dog, used as an insult; the everyday word for dog is kukur. kutti folds to kuti: kuti and kutir are on allow.ts.',
   },
   { root: 'abal', severity: 'mild', category: 'insult' },
   {

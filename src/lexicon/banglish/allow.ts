@@ -13,4 +13,7 @@ export default [
   'balder', // English balder: bal + -der
   'goo', // English goo: oo folds to u, giving gu
   'coda', // English coda folds to the key of choda
+  'maggi', // Maggi noodles: the doubled consonant folds, giving magi
+  'kuti', // piece, as in kuti kuti: the key of kutti
+  'kutir', // cottage: kuti + -r
 ] satisfies string[];

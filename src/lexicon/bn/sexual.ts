@@ -38,6 +38,14 @@ export default [
     category: 'sexual',
     note: 'Whole word only, so গুদাম (warehouse) stays clean.',
   },
+  {
+    root: 'চুতমারানি',
+    variants: ['চুৎমারানি'],
+    severity: 'severe',
+    category: 'sexual',
+    note: 'চুৎ folds to চুত্, so চুৎমারানি needs its own Variant.',
+  },
+  { root: 'গুদমারানি', severity: 'severe', category: 'sexual' },
   { root: 'লেওড়া', variants: ['ল্যাওড়া'], severity: 'severe', category: 'sexual' },
   { root: 'রেন্ডি', severity: 'severe', category: 'sexual' },
   {

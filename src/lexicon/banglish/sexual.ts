@@ -43,5 +43,7 @@ export default [
     category: 'sexual',
   },
   { root: 'bhoda', severity: 'severe', category: 'sexual' },
+  { root: 'chutmarani', severity: 'severe', category: 'sexual' },
+  { root: 'gudmarani', severity: 'severe', category: 'sexual' },
   { root: 'rendi', severity: 'severe', category: 'sexual' },
 ] satisfies Entry[];

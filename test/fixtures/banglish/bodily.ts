@@ -8,4 +8,5 @@ export default {
   hoga: ['hoga mara'],
   heda: ['hedar kotha'],
   haga: ['haga lagse'],
+  putki: ['putki mara', 'putkir kapor'],
 } satisfies Record<string, readonly string[]>;

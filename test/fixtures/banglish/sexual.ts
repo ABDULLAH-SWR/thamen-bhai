@@ -10,5 +10,7 @@ export default {
   magi: ['magi ta ke dekh', 'magir moto kotha'],
   beshya: ['beshya kothakar', 'bessha'],
   bhoda: ['tor bhoda', 'voda'],
+  chutmarani: ['chutmarani kothakar'],
+  gudmarani: ['gudmarani magi'],
   rendi: ['rendi kothakar'],
 } satisfies Record<string, readonly string[]>;

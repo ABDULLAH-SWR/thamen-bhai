@@ -29,6 +29,13 @@ export default [
     category: 'bodily',
     note: 'Whole word only, so পোদ্দার (a surname) stays clean.',
   },
+  { root: 'পুটকি', severity: 'moderate', category: 'bodily' },
+  {
+    root: 'ধোন',
+    severity: 'moderate',
+    category: 'bodily',
+    note: 'The spelling ধন is left out: it means wealth.',
+  },
   { root: 'মুত', severity: 'mild', category: 'bodily' },
   { root: 'হাগা', severity: 'mild', category: 'bodily' },
 ] satisfies Entry[];

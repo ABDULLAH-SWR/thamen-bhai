@@ -24,5 +24,6 @@ export default [
     note: 'Collides with Hindi hoga ("will be") in Romanized Hindi.',
   },
   { root: 'heda', severity: 'moderate', category: 'bodily' },
+  { root: 'putki', severity: 'moderate', category: 'bodily' },
   { root: 'haga', severity: 'mild', category: 'bodily' },
 ] satisfies Entry[];
