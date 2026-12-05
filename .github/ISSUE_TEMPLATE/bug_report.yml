@@ -1,0 +1,81 @@
+name: Bug report
+description: A crash, a wrong type, a packaging or runtime problem, or an API that does not behave as documented.
+title: "bug: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For a word that is matched but should not be, use **False positive report**. For a word that is missed, or a wrong Severity or Category, use **Lexicon addition / change request**. For a security issue, follow [SECURITY.md](https://github.com/ABDULLAH-SWR/thamen-bhai/blob/main/SECURITY.md) and do not open a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: thamen-bhai version
+      description: Output of `npm ls thamen-bhai`.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Node.js
+        - Bun
+        - Deno
+        - Cloudflare Workers / workerd
+        - Vercel Edge
+        - Browser
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: runtime-version
+    attributes:
+      label: Runtime and bundler versions
+      description: For example `node -v`, and your bundler or framework if you use one.
+      placeholder: "Node 24.16.0, Vite 7"
+  - type: dropdown
+    id: entry
+    attributes:
+      label: Entry point
+      multiple: true
+      options:
+        - thamen-bhai (main entry)
+        - thamen-bhai/core
+        - thamen-bhai/bn
+        - thamen-bhai/banglish
+        - thamen-bhai/en
+  - type: dropdown
+    id: module-format
+    attributes:
+      label: Module format
+      options:
+        - ESM (import)
+        - CommonJS (require)
+        - TypeScript types only
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows the problem. Include the exact input string and any `createFilter` options.
+      render: ts
+      placeholder: |
+        import { find } from 'thamen-bhai';
+        console.log(find('...'));
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Paste the output or the full error message and stack trace.
+      render: text
+    validations:
+      required: true

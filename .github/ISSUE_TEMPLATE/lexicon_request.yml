@@ -1,0 +1,96 @@
+name: Lexicon addition / change request
+description: A word that is missed, or an Entry with the wrong Severity, Category or Variants.
+title: "lexicon: "
+labels: [lexicon, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Native-speaker knowledge is the most valuable contribution to this project.
+
+        Profanity and slurs may be quoted here **only** for Lexicon curation. Please write each word from your own knowledge: entries copied from other word lists cannot be accepted (see [Licensing](https://github.com/ABDULLAH-SWR/thamen-bhai/blob/main/CONTRIBUTING.md#licensing-original-work-only)).
+
+        Before you ask for a new spelling, check that `find(word, { explain: true })` really misses it. Folding and suffix stripping already catch many forms, such as `shala`/`sala`/`shalla`, `মাগি`/`মাগী` and `magir`/`magigula`.
+  - type: dropdown
+    id: change
+    attributes:
+      label: Type of change
+      options:
+        - Add a new Entry
+        - Add a Variant to an existing Entry
+        - Change Severity or Category
+        - Remove an Entry
+        - Make an Entry Embedded (match inside longer words)
+    validations:
+      required: true
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Language
+      description: The Language whose rules catch the word, by script. English written in Bengali script, such as ফাক, is `bn`.
+      options:
+        - bn (Bengali script)
+        - banglish (Bangla in Latin script)
+        - en (English)
+    validations:
+      required: true
+  - type: input
+    id: root
+    attributes:
+      label: Root or word
+      description: The canonical spelling. For a change, the existing Root.
+    validations:
+      required: true
+  - type: input
+    id: variants
+    attributes:
+      label: Other spellings
+      description: Comma-separated. Only spellings that the engine does not already catch.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Proposed Severity
+      options:
+        - "mild: rude, but common in casual speech"
+        - "moderate: clearly vulgar or insulting"
+        - "severe: the strongest profanity, and slurs"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Proposed Category
+      options:
+        - "sexual: sexual acts, genitals, words for sex workers used as abuse"
+        - "slur: attacks on ethnicity, race, religion, disability, sexuality, gender identity or class"
+        - "insult: insults aimed at a person"
+        - "religious: blasphemy and religious oaths used as profanity"
+        - "bodily: excretion and body parts used crudely"
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: Example sentences
+      description: One or more realistic sentences where the word is offensive. They become test fixtures.
+    validations:
+      required: true
+  - type: textarea
+    id: collisions
+    attributes:
+      label: Innocent words that could collide
+      description: Everyday words, names or places that look like this word after folding or suffix stripping, such as `balti` for `bal`, or `চোদ্দ` (fourteen) for `চোদ`. Write "none found" if you checked and found none.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Meaning, region or dialect, and why the Severity or Category fits.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: This is my own knowledge of the language, not copied from another word list.
+          required: true

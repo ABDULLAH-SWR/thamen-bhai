@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/ABDULLAH-SWR/thamen-bhai/security/advisories/new
+    about: Report security issues privately. Do not open a public issue.
+  - name: Contributing guide
+    url: https://github.com/ABDULLAH-SWR/thamen-bhai/blob/main/CONTRIBUTING.md
+    about: How to add Lexicon Entries, fixtures and False-positive Suite samples.

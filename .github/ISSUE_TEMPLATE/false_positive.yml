@@ -1,0 +1,65 @@
+name: False positive report
+description: Innocent text that thamen-bhai matches as profanity.
+title: "false positive: "
+labels: [false-positive, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. False positives are the bugs we care about most. Every confirmed report becomes a line in the False-positive Suite (`test/false-positives/<lang>.txt`), so it can never come back.
+
+        Quoting the matched word is fine here: it is needed to fix the problem.
+  - type: input
+    id: version
+    attributes:
+      label: thamen-bhai version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Input text
+      description: The exact text that was wrongly matched. A real sentence is best.
+      placeholder: kal maggi kheye kuti kuti kore kagoj ketechi
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: "Output of `find(text, { explain: true })`"
+      description: The `explain` field shows which Candidate and Transformations caused the Match.
+      render: json
+    validations:
+      required: true
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Language of the text
+      description: Bangla in Latin script is Banglish.
+      options:
+        - Bangla (Bengali script)
+        - Banglish (Bangla in Latin script)
+        - English
+        - Mixed / code-switched
+    validations:
+      required: true
+  - type: textarea
+    id: meaning
+    attributes:
+      label: What the word means here
+      description: Explain the innocent meaning, for example "কুটির শিল্প means cottage industry". Name the region or dialect if it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Filter options
+      description: Leave empty if you use the default `check`, `find` or `clean`. Otherwise paste your `createFilter` options.
+      render: ts
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I can open a pull request that adds this text to the False-positive Suite.

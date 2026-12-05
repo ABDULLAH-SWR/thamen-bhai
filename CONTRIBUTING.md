@@ -25,22 +25,46 @@ thamen-bhai is MIT-licensed, and every Lexicon must stay MIT-compatible.
 
 A test fails if a Lexicon or `allow.ts` file is missing this header.
 
+## Ways to help
+
+- **Report a false positive:** innocent text that the library matches. Use the [False positive report](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=false_positive.yml) template.
+- **Request a Lexicon change:** a missed word, or a wrong Severity or Category. Use the [Lexicon addition / change request](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=lexicon_request.yml) template.
+- **Report a bug:** a crash, a type error, or a packaging or runtime problem. Use the [Bug report](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=bug_report.yml) template.
+- **Report a security issue privately.** See [SECURITY.md](SECURITY.md).
+- **Open a pull request.** The rest of this guide explains how.
+
 ## Development setup
 
-You need Node ≥ 20 (`.nvmrc` pins 24) and npm.
+Develop on Node 24, the version in `.nvmrc`. The package supports Node ≥ 20, and CI tests on Node 20, 22 and 24.
 
 ```sh
+git clone https://github.com/ABDULLAH-SWR/thamen-bhai.git
+cd thamen-bhai
+nvm use        # or install Node 24 another way
 npm ci
-npm test            # vitest run
-npm run lint        # biome ci: lint and format check
-npm run typecheck   # tsc --noEmit
-npm run bench       # find and createFilter benchmarks (informational)
-npm run build       # tsdown
-npm run check:package  # publint and attw on the packed tarball
-npm run test:runtime -- node   # smoke-test the packed tarball (also bun, deno, workerd)
 ```
 
-`npm run format` fixes formatting with Biome.
+### Gates
+
+CI runs these on every pull request. Run them before you push:
+
+```sh
+npm run lint           # biome ci: lint and format check
+npm run typecheck      # tsc --noEmit
+npm test               # vitest run: unit, fixtures, False-positive Suite, fuzz and package tests
+npm run build          # tsdown: ESM, CJS and .d.ts into dist/
+npm run check:package  # publint and attw on the packed tarball
+```
+
+Other scripts:
+
+```sh
+npm run format                 # fix formatting with Biome
+npm run test:watch             # vitest in watch mode
+npm run bench                  # find and createFilter benchmarks (informational, never blocks CI)
+npm run test:runtime -- node   # install the packed tarball and run it (also bun, deno, workerd)
+npm pack --dry-run             # the tarball ships only dist/, the READMEs, LICENSE and package.json
+```
 
 ## Where things live
 
@@ -144,13 +168,17 @@ Before allowlisting, ask whether `suffixes: false` or dropping `embedded` fixes 
 - [ ] `npm test`, `npm run lint` and `npm run typecheck` pass.
 - [ ] A changeset is included (see below).
 
+The [pull request template](.github/PULL_REQUEST_TEMPLATE.md) repeats this checklist.
+
 ## Changesets and releases
 
-Every pull request that changes behavior or a Lexicon needs a changeset:
+Every pull request that changes behavior or a Lexicon needs a changeset. Changes to docs, tests or CI alone do not.
 
 ```sh
 npx changeset
 ```
+
+Choose `thamen-bhai`, pick the bump, and write one line for the changelog from a user's point of view. Commit the new file in `.changeset/` with your change.
 
 Pick the bump by this policy:
 
@@ -161,7 +189,7 @@ Pick the bump by this policy:
 | A default behavior change that matches more text | minor, with a changelog note |
 | A change to the public API shape | major |
 
-Releases go through `.github/workflows/release.yml`. While changesets are pending on `main`, it keeps a version pull request open. Merging that pull request publishes to npm through trusted publishing (OIDC), with provenance; no npm token is stored.
+Releases go through `.github/workflows/release.yml`. While changesets are pending on `main`, it keeps a version pull request open, which bumps `package.json` and updates `CHANGELOG.md`. Merging that pull request publishes to npm through trusted publishing (OIDC), with provenance; no npm token is stored.
 
 ## Commit messages
 
