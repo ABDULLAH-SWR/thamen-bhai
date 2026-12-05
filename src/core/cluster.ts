@@ -1,7 +1,9 @@
 import {
   classAt as importedClassAt,
   codePointLength as importedCodePointLength,
+  LETTER as importedLetter,
   MARK as importedMark,
+  NUMBER as importedNumber,
 } from './chars';
 
 /**
@@ -11,7 +13,9 @@ import {
  */
 const classAt = importedClassAt;
 const codePointLength = importedCodePointLength;
+const LETTER = importedLetter;
 const MARK = importedMark;
+const NUMBER = importedNumber;
 
 const PICTOGRAPH = /\p{Extended_Pictographic}/u;
 const HASANTA = 0x09cd;
@@ -94,6 +98,7 @@ export function baseWithMarks(
   maxMarks = Number.POSITIVE_INFINITY,
 ): number {
   let end = start + codePointLength(text, start);
+  if (detachesBengaliMark(text, start, end)) return end;
   let marks = 0;
   // No mark is below U+0300, so most text skips the class lookup.
   while (
@@ -106,4 +111,20 @@ export function baseWithMarks(
     marks++;
   }
   return end;
+}
+
+/**
+ * Whether the base at `start` is not a letter, digit or mark and a Bengali mark follows it
+ * at `end`, as in `খ.া` or `খ া`. Nothing composes across that boundary, so the mark starts
+ * a group and a Cluster of its own: separator joining (spec §5.6) sees it as a Word with
+ * its own offset, and `clean()` keeps the separator.
+ */
+function detachesBengaliMark(text: string, start: number, end: number): boolean {
+  const next = text.charCodeAt(end);
+  return (
+    next >= 0x0981 &&
+    next <= 0x09fe &&
+    (classAt(text, end) & MARK) !== 0 &&
+    (classAt(text, start) & (LETTER | NUMBER | MARK)) === 0
+  );
 }

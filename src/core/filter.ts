@@ -16,6 +16,7 @@ import type {
   LanguageModule,
   Match,
   MatchExplanation,
+  Transformation,
 } from './types';
 
 /**
@@ -76,10 +77,9 @@ export function createFilter(
         for (const candidate of candidates) {
           const hit = lookupCandidate(index, candidate.text, embedded);
           if (hit === undefined) continue;
-          push(word.start, word.end, hit.entry, index, {
-            candidate: hit.candidate,
-            transformations: [...candidate.transformations, ...hit.transformations],
-          });
+          const transformations = [...candidate.transformations, ...hit.transformations];
+          const [start, end] = matchSpan(text, word.start, word.end, transformations);
+          push(start, end, hit.entry, index, { candidate: hit.candidate, transformations });
         }
       }
     };
@@ -136,6 +136,42 @@ function maxJoinLengthOf(indexes: readonly LanguageIndex[]): number {
     longestSuffixes = Math.max(longestSuffixes, index.stackedSuffixLength ?? 0);
   }
   return longestKey + longestSuffixes;
+}
+
+/**
+ * The span of a hit on a Word, without the symbols at its edges that are not read as
+ * letters, so `#bokachoda` and `__fuck__` match only the letters, and `keepFirst` keeps the
+ * first letter (spec §5.12). Wildcards `* # _` stay only when a `wildcard` reading made them
+ * part of the key (an Embedded key never holds one); `@ $ ! |` go only when `strip-symbols`
+ * removed them and `leet` did not read them as letters.
+ */
+function matchSpan(
+  text: string,
+  start: number,
+  end: number,
+  transformations: readonly Transformation[],
+): [number, number] {
+  const keepWildcards =
+    transformations.includes('wildcard') && !transformations.includes('embedded');
+  const trimSymbols =
+    transformations.includes('strip-symbols') && !transformations.includes('leet');
+  const trimmed = (unit: number): boolean =>
+    trimSymbols ? isSymbolUnit(unit) : !keepWildcards && isWildcardUnit(unit);
+  let from = start;
+  while (from < end && trimmed(text.charCodeAt(from))) from++;
+  let to = end;
+  while (to > from && trimmed(text.charCodeAt(to - 1))) to--;
+  return from < to ? [from, to] : [start, end];
+}
+
+/** `* # _` */
+function isWildcardUnit(unit: number): boolean {
+  return unit === 0x2a || unit === 0x23 || unit === 0x5f;
+}
+
+/** `* # _ @ $ ! |` */
+function isSymbolUnit(unit: number): boolean {
+  return isWildcardUnit(unit) || unit === 0x40 || unit === 0x24 || unit === 0x21 || unit === 0x7c;
 }
 
 /** Whether `text` starts or ends with `! | @`. */

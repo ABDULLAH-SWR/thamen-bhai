@@ -55,7 +55,7 @@ filter.clean('tor baler kotha');   // 'tor ***** kotha'
 ## কেন thamen-bhai?
 
 - **মানুষ আসলে যেভাবে বাংলা লেখে, সেভাবেই তৈরি।** বাংলিশের কোনো নির্দিষ্ট বানান নেই, তাই Phonetic Folding `shala`, `sala` ও `shaala`-কে একই শব্দ ধরে। Bangla Folding `মাগি` ও `মাগী`-কে একই শব্দ ধরে। বাংলা ও বাংলিশ প্রত্যয় বাদ দিয়ে মেলায়, তাই `magi` দিয়ে `magigula` আর `মাগি` দিয়ে `মাগির`-ও ধরা পড়ে।
-- **প্রচলিত ফাঁকি ধরে:** `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, সিরিলিক দেখতে-একই অক্ষর আর অদৃশ্য (zero-width) অক্ষর।
+- **প্রচলিত ফাঁকি ধরে:** `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, `খ.া.ন.কি`, লাতিন অক্ষরে accent ও Zalgo চিহ্ন (`fück`, `f̸u̸c̸k̸`), সিরিলিক দেখতে-একই অক্ষর আর অদৃশ্য (zero-width) অক্ষর।
 - **ভুল ধরা (false positive) ঠেকানোর ব্যবস্থা।** ছোট Root শুধু পুরো শব্দ হিসেবে মেলে, তাই `global`, `Iqbal` বা `balcony`-র ভেতরে `bal` কখনো ধরা পড়ে না। দুই লিপিতে জেলা, নাম, খাবার ও প্রতিদিনের শব্দ নিয়ে একটি False-positive Suite CI-তে চলে, যেখানে `maggi`, `kuti kuti`, `kutir shilpo` ও `নেড়ে`-র মতো ফাঁদ আছে। নতুন Embedded Entry-তে একজন reviewer-এর অনুমোদন লাগে।
 - **কেন মিলল, তা জানায়।** `find(text, { explain: true })` দেখায় কোন normalized Candidate মিলেছে আর কোন Transformation-এ।
 - **কোনো runtime dependency নেই।** ESM ও CJS, TypeScript type সঙ্গেই আছে, `sideEffects: false`, npm provenance-সহ প্রকাশিত।

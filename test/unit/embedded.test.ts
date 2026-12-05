@@ -58,7 +58,8 @@ describe('Allowlist', () => {
 
   it('protects an allowed Word inside Wildcards and symbols, as in a hashtag', () => {
     expect(all.find('#Scunthorpe, _scunthorpe_, ***scunthorpe, scun*thorpe')).toEqual([]);
-    expect(all.find('#cunt')).toMatchObject([{ text: '#cunt', root: 'cunt' }]);
+    // The hashtag sign is not a letter of the Match, so it stays outside the span.
+    expect(all.find('#cunt')).toMatchObject([{ start: 1, text: 'cunt', root: 'cunt' }]);
   });
 
   it('adds extraAllow words, written in any casing or composition', () => {

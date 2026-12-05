@@ -55,7 +55,7 @@ filter.clean('tor baler kotha');   // 'tor ***** kotha'
 ## Why thamen-bhai?
 
 - **Built for how Bangla is really typed.** Banglish has no fixed spelling, so Phonetic Folding makes `shala`, `sala` and `shaala` one word. Bangla Folding makes `মাগি` and `মাগী` one word. Bangla and Banglish suffixes are stripped, so `magi` also catches `magigula` and `মাগি` catches `মাগির`.
-- **Catches common evasions:** `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, Cyrillic look-alike letters and zero-width characters.
+- **Catches common evasions:** `f*ck`, `sh1t`, `fuuuck`, `b.a.l.e.r`, `মা গি`, `খ.া.ন.কি`, accents and Zalgo marks (`fück`, `f̸u̸c̸k̸`), Cyrillic look-alike letters and zero-width characters.
 - **False-positive guardrails.** Short Roots match whole words only, so `bal` never fires inside `global`, `Iqbal` or `balcony`. A False-positive Suite of districts, names, food and everyday words in both scripts runs in CI, with traps such as `maggi`, `kuti kuti`, `kutir shilpo` and `নেড়ে`. New Embedded Entries need a reviewer's approval.
 - **Explainable.** `find(text, { explain: true })` shows which normalized Candidate matched and which Transformations produced it.
 - **Zero runtime dependencies.** ESM and CJS, TypeScript types included, `sideEffects: false`, published with npm provenance.

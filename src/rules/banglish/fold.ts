@@ -1,6 +1,6 @@
 /**
  * Phonetic Folding: merges Banglish spellings that sound the same, left to right (spec §5.7).
- * Multi-letter rules first: `aa→a ee→i oo→u sh→s ch→c kh→k ph→f bh→v`; then `z→j q→k w→u`
+ * Multi-letter rules first: `aa→a ee→i ii→i oo→u uu→u sh→s ch→c kh→k ph→f bh→v`; then `z→j q→k w→u`
  * and word-final `y→i`; then any doubled consonant → single. Every rule writes one letter,
  * so a consonant equal to the letter just written is the doubled-consonant rule.
  */
@@ -45,9 +45,31 @@ export function phoneticFold(text: string): string {
 const Y = 0x79;
 const I = 0x69;
 
-/** For the first letter of `aa ee oo sh ch kh ph bh`: the second letter, and the fold. */
-const PAIR_SECOND = letterTable({ a: 'a', e: 'e', o: 'o', s: 'h', c: 'h', k: 'h', p: 'h', b: 'h' });
-const PAIR_FOLDED = letterTable({ a: 'a', e: 'i', o: 'u', s: 's', c: 'c', k: 'k', p: 'f', b: 'v' });
+/** For the first letter of `aa ee ii oo uu sh ch kh ph bh`: the second letter, and the fold. */
+const PAIR_SECOND = letterTable({
+  a: 'a',
+  e: 'e',
+  i: 'i',
+  o: 'o',
+  u: 'u',
+  s: 'h',
+  c: 'h',
+  k: 'h',
+  p: 'h',
+  b: 'h',
+});
+const PAIR_FOLDED = letterTable({
+  a: 'a',
+  e: 'i',
+  i: 'i',
+  o: 'u',
+  u: 'u',
+  s: 's',
+  c: 'c',
+  k: 'k',
+  p: 'f',
+  b: 'v',
+});
 /** `z→j q→k w→u` */
 const SINGLE = letterTable({ z: 'j', q: 'k', w: 'u' });
 

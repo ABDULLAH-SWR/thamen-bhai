@@ -108,7 +108,7 @@ When native speakers disagree on Severity, pick the higher one and say why in `n
 
 The engine folds spellings and strips suffixes, so most forms need no Entry of their own:
 
-- **Banglish** keys are Phonetically Folded: `sh→s`, `kh→k`, `ch→c`, `bh→v`, `ph→f`, `aa→a`, `ee→i`, `oo→u`, `z→j`, `q→k`, `w→u`, word-final `y→i`, and doubled consonants become single. So `shala`, `sala` and `shalla` are one key, and so are `bhoda` and `voda`. Banglish suffixes (`-gulo -gula -der -er -ta -ti -ke -re -ra -r`) are stripped, so `magi` also catches `magir`, `magigula` and `magigular`.
+- **Banglish** keys are Phonetically Folded: `sh→s`, `kh→k`, `ch→c`, `bh→v`, `ph→f`, `aa→a`, `ee→i`, `ii→i`, `oo→u`, `uu→u`, `z→j`, `q→k`, `w→u`, word-final `y→i`, and doubled consonants become single. So `shala`, `sala` and `shalla` are one key, and so are `bhoda` and `voda`. Banglish suffixes (`-gulo -gula -der -er -ta -ti -ke -re -ra -r`) are stripped, so `magi` also catches `magir`, `magigula` and `magigular`.
 - **Bangla** keys are Bangla-Folded: `ী→ি`, `ূ→ু`, `শ/ষ→স`, `ণ→ন`, bare `য→জ`, `ঁ` dropped, `ৎ→ত্`. So `মাগি` and `মাগী` are one key. Bangla suffixes (`-গুলোর -গুলো -য়ের -দের -ের -টা -টি -কে -রে -রা -র`) are stripped, so `মাগি` also catches `মাগির` and `মাগিগুলো`.
 - **English** suffixes (`-ers -ing -ies -es -ed -er -in -s -y`) are stripped, so `bitch` catches `bitches`, `bitching` and `bitchy`.
 - Leetspeak (`sh1t`), stretched letters (`fuuuck`), Wildcards (`f*ck`), separated letters (`b.a.l.e.r`, `মা গি`) and look-alike letters are handled for every Entry.

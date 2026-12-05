@@ -142,7 +142,12 @@ export function segment(input: string): Word[] {
     for (i++; i < norm.length; i++) {
       const unit = flags[i] as number;
       if ((unit & SPACE) !== 0) break;
-      const unitBengali = (unit & MARK) !== 0 ? bengali : (unit & BENGALI) !== 0;
+      // A mark stays with the Segment before it, unless it is a Bengali vowel sign split off
+      // by a separator, as in `খ.া.ন.কি`: then it starts a Bengali Segment of its own.
+      const unitBengali =
+        (unit & MARK) !== 0 && !isDetachedBengaliMark(unit, flags[i - 1] as number)
+          ? bengali
+          : (unit & BENGALI) !== 0;
       if (unitBengali !== bengali) {
         segmentWords(from, i, bengali);
         from = i;
@@ -154,9 +159,17 @@ export function segment(input: string): Word[] {
   return words;
 }
 
-/** Whether [from, to) holds a letter (Bengali) or a Latin letter (other Segments). */
+/** A Bengali mark right after a unit that is not a word character. */
+function isDetachedBengaliMark(unit: number, previous: number): boolean {
+  return (unit & BENGALI) !== 0 && (previous & WORD_CHAR) === 0;
+}
+
+/**
+ * Whether [from, to) holds a letter or mark (Bengali) or a Latin letter (other Segments).
+ * A Bengali Word may be a lone vowel sign, so `খ া ন কি` can be joined (spec §5.6).
+ */
 function has(flags: Uint8Array, from: number, to: number, bengali: boolean): boolean {
-  const wanted = bengali ? LETTER : LATIN;
+  const wanted = bengali ? LETTER | MARK : LATIN;
   for (let i = from; i < to; i++) if (((flags[i] as number) & wanted) !== 0) return true;
   return false;
 }

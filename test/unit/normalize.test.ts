@@ -29,6 +29,31 @@ describe('normalize', () => {
     expect(originalOf(input, 0, 2)).toBe('\u099A\u09C7\u09BE');
   });
 
+  it('strips diacritics from Latin letters and maps each letter back with its marks', () => {
+    expect(normalize('bökächödä').norm).toBe('bokachoda');
+    const zalgo = 'f̸u̸c̸k̸';
+    expect(normalize(zalgo).norm).toBe('fuck');
+    expect(originalOf(zalgo, 0, 1)).toBe('f̸');
+  });
+
+  it('strips a Latin letter run of more than 30 marks whole, so normalization stays linear', () => {
+    const input = `f${'̸'.repeat(100)}uck`;
+    const result = normalize(input);
+    expect(result.norm).toBe('fuck');
+    expect(originalOf(input, 0, 1)).toBe(`f${'̸'.repeat(100)}`);
+  });
+
+  it('keeps Bengali vowel signs, hasanta and nukta', () => {
+    expect(normalize('খানকি চোদ্দ বাঁড়া').norm).toBe('খানকি চোদ্দ বাঁড়া');
+  });
+
+  it('gives a Bengali vowel sign after a separator its own offset', () => {
+    const input = 'খ.া';
+    expect(normalize(input).norm).toBe('খ.া');
+    expect(originalOf(input, 1, 2)).toBe('.');
+    expect(originalOf(input, 2, 3)).toBe('া');
+  });
+
   it('gives precomposed and decomposed ড় the same normalized form', () => {
     expect(normalize('বা\u09DCি').norm).toBe(normalize('বা\u09A1\u09BCি').norm);
   });

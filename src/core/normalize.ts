@@ -1,4 +1,4 @@
-import { classAt as importedClassAt, MARK as importedMark } from './chars';
+import { classAt as importedClassAt, LATIN as importedLatin, MARK as importedMark } from './chars';
 import { baseWithMarks as importedBaseWithMarks } from './cluster';
 
 /**
@@ -7,6 +7,7 @@ import { baseWithMarks as importedBaseWithMarks } from './cluster';
  * use; copies keep tests as fast as the bundled package.
  */
 const classAt = importedClassAt;
+const LATIN = importedLatin;
 const MARK = importedMark;
 const baseWithMarks = importedBaseWithMarks;
 
@@ -23,6 +24,10 @@ const INVISIBLE = /͏|[­​-‍⁠﻿‪-‮⁦-⁩]/g;
 /** Variation selectors are removed only inside words; on emoji they are kept. */
 const VARIATION_SELECTOR = /[︀-️]/g;
 const WORD_BASE = /^[\p{L}\p{N}]/u;
+/** A group whose base is a Latin letter. */
+const LATIN_BASE = /^(?=\p{L})\p{Script=Latin}/u;
+const NON_ASCII = /[^\0-\x7f]/;
+const MARKS = /\p{M}/gu;
 /**
  * Marks per group, as in Unicode's Stream-Safe Text Format (UAX #15). NFKC reorders the marks
  * of a group in time that grows with the square of their number, so a longer run is split as
@@ -44,6 +49,10 @@ function normalizeGroup(group: string): string {
   if (out === undefined) {
     out = group.normalize('NFKC').toLowerCase().replace(INVISIBLE, '');
     if (WORD_BASE.test(out)) out = out.replace(VARIATION_SELECTOR, '');
+    // A Latin letter loses its diacritics: `ö` → `o`, `f̸` → `f`. Bengali groups keep theirs.
+    if (NON_ASCII.test(out) && LATIN_BASE.test(out)) {
+      out = out.normalize('NFD').replace(MARKS, '');
+    }
     if (groupCache.size >= GROUP_CACHE_LIMIT) groupCache.clear();
     groupCache.set(group, out);
   }
@@ -89,7 +98,10 @@ export function normalize(input: string): Normalized {
         asciiFrom = -1;
       }
       end = baseWithMarks(input, start, MAX_GROUP_MARKS);
-      const out = normalizeGroup(input.slice(start, end));
+      let out = normalizeGroup(input.slice(start, end));
+      // A group without a base continues a run of more than MAX_GROUP_MARKS marks. After a
+      // Latin letter those marks are dropped too, as normalizeGroup dropped the first ones.
+      if (start > 0 && startsMark(input, start) && endsWithLatin(norm)) out = '';
       if (out === '') {
         // An invisible group: its span joins the neighboring group.
         if (previousEnd >= 0) {
@@ -121,6 +133,11 @@ export function normalize(input: string): Normalized {
   if (asciiFrom >= 0) norm += input.slice(asciiFrom).toLowerCase();
   ends.fill(previousEnd, settled, size);
   return { norm, origStart: starts.slice(0, size), origEnd: ends.slice(0, size) };
+}
+
+/** Whether the last unit of `text` is a Latin letter. */
+function endsWithLatin(text: string): boolean {
+  return text.length > 0 && (classAt(text, text.length - 1) & LATIN) !== 0;
 }
 
 function grow(array: Int32Array, capacity: number): Int32Array<ArrayBuffer> {

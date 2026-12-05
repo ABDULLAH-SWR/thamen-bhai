@@ -250,9 +250,11 @@ Non-string input throws `TypeError`; an empty string returns immediately.
 ### 5.2 Offset-tracked normalization
 
 1. Split the input into **groups**: one code point that is not `\p{M}`, followed by all `\p{M}` code points after it. Surrogate pairs count as one code point.
+   - Exception: a Bengali mark (U+0981–U+09FE) after a code point that is not a letter, digit or mark starts a group of its own. Nothing composes across that boundary, and the mark keeps its own offset, so `খ.া.ন.কি` can be joined (§5.6).
 2. Apply `normalize('NFKC')` and then `toLowerCase()` to each group on its own. Every output UTF-16 unit maps back to the group's original `[start, end)`.
    - This keeps composition inside a group. For example, `ে` + `া` → `ো`.
    - It also decomposes `ড় ঢ় য়` (U+09DC/09DD/09DF) into base + nukta (U+09BC). Lexicon keys are produced by the same function, so both sides agree.
+   - A group whose base is a Latin letter then loses its diacritics: `normalize('NFD')` and every `\p{M}` removed, so `bökächödä` → `bokachoda` and `f̸u̸c̸k̸` → `fuck`. Bengali groups keep their vowel signs, hasanta and nukta. A run of marks longer than the group limit after a Latin letter is removed whole.
 3. Remove invisible characters, keeping their original offsets inside the neighboring group's span:
    - U+00AD
    - U+034F
@@ -358,7 +360,7 @@ For each surface or joined Candidate:
 
 **`banglish`:**
 1. Apply **Phonetic Folding** to the Candidate. It counts as `phonetic-fold` only if it changed the string. Rules, applied left to right, multi-letter rules first:
-   `aa→a  ee→i  oo→u  sh→s  ch→c  kh→k  ph→f  bh→v  z→j  q→k  w→u  word-final y→i`, then any doubled consonant → single.
+   `aa→a  ee→i  ii→i  oo→u  uu→u  sh→s  ch→c  kh→k  ph→f  bh→v  z→j  q→k  w→u  word-final y→i`, then any doubled consonant → single.
 2. Look up the folded Candidate in the word index.
 3. If it misses, strip Banglish suffixes, longest first: `-gulo -gula -der -er -ta -ti -ke -re -ra -r`.
    - These are folded the same way.
@@ -385,7 +387,7 @@ For each surface or joined Candidate:
 ### 5.9 Embedded Entries
 
 - For each Candidate, after folding and before suffix stripping, run the Language's Embedded automaton over the Candidate.
-- A hit produces a Match whose span is the **whole Word** (or the whole joined span), not just the hit. `root` is the Embedded Entry's Root.
+- A hit produces a Match whose span is the **whole Word** (or the whole joined span), not just the hit, less edge symbols (§5.12). `root` is the Embedded Entry's Root.
 - Adds the `embedded` Transformation.
 - Example: with `fuck` Embedded, `fuckface` → Match over `fuckface`, root `fuck`.
 - The automaton holds the Embedded Root's key only. Variants of an Embedded Entry match whole words only, because the floor (§4.4) is checked on the Root.
@@ -418,9 +420,15 @@ For each surface or joined Candidate:
 
 Masking works on the **original** text, Cluster by Cluster, inside each Match's `[start, end)`.
 
+**Match span.** A Match on a Word spans the Word, except for symbols at its edges that are not read as letters:
+- Wildcards `* # _` at the edges are left out, unless a `wildcard` reading made them part of the key.
+- `@ $ ! |` at the edges are left out when `strip-symbols` removed them and `leet` did not read them as letters.
+
+So `#bokachoda` matches `bokachoda`, and `clean('#bokachoda', { keepFirst: true })` gives `#b********`. In `f*ck` and `$hit` the symbol is a letter and stays inside the Match.
+
 **Clusters** (`cluster.ts`, no `Intl.Segmenter`). A Cluster is:
 1. one code point that is not a mark (surrogate pairs are one code point);
-2. plus all following `\p{M}`;
+2. plus all following `\p{M}`, except that a Bengali mark after a non-letter starts its own Cluster, as in §5.2;
 3. plus, if the base is a Bengali consonant: hasanta (U+09CD), optionally followed by ZWJ or ZWNJ, then the next consonant and its marks, repeated;
 4. plus emoji ZWJ sequences (ZWJ followed by the next pictograph).
 
