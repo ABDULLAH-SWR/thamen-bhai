@@ -1,20 +1,34 @@
 {
   "name": "thamen-bhai",
   "version": "0.1.0",
-  "description": "Profanity detection for Bangla, English and Banglish text, including code-switched text.",
+  "description": "Zero-dependency profanity and slur filter for Bangla, Banglish and English, including code-switched text. Finds, explains and masks matches.",
   "license": "MIT",
+  "homepage": "https://github.com/ABDULLAH-SWR/thamen-bhai#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ABDULLAH-SWR/thamen-bhai.git"
   },
-  "bugs": "https://github.com/ABDULLAH-SWR/thamen-bhai/issues",
+  "bugs": {
+    "url": "https://github.com/ABDULLAH-SWR/thamen-bhai/issues"
+  },
   "keywords": [
     "profanity",
     "profanity-filter",
+    "bad-words",
+    "swear-words",
+    "slur",
+    "censor",
+    "content-moderation",
+    "moderation",
     "bangla",
     "bengali",
     "banglish",
-    "slur"
+    "bangla-profanity",
+    "transliteration",
+    "code-switching",
+    "zero-dependency",
+    "typescript",
+    "cloudflare-workers"
   ],
   "type": "module",
   "sideEffects": false,
