@@ -1,0 +1,29 @@
+name: Embedded review
+
+# Spec §9.1.7: a pull request that adds `embedded: true` under src/lexicon/ fails this check
+# until a reviewer adds the label `lexicon:embedded-approved`. Kept apart from ci.yml so that
+# adding or removing a label reruns only this check.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: embedded-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  embedded-review:
+    name: Embedded Entry review gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Require lexicon:embedded-approved for new Embedded Entries
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'lexicon:embedded-approved') }}
+        run: bash .github/scripts/embedded-review.sh
