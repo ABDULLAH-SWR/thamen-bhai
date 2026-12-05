@@ -18,4 +18,6 @@ export default {
   gandu: ['gandu naki tui'],
   kutta: ['kutta kothakar'],
   abal: ['abal naki', 'abaler moto'],
+  tokai: ['tokai polapan'],
+  lengra: ['lengra kothakar'],
 } satisfies Record<string, readonly string[]>;

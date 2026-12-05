@@ -4,23 +4,8 @@
 // Cross-checked against (never copied from): none
 import type { Entry } from '../../core/types';
 
-export default [
-  {
-    root: 'মালাউন',
-    severity: 'severe',
-    category: 'religious',
-    note: 'Slur against Hindus.',
-  },
-  {
-    root: 'কাটুয়া',
-    severity: 'severe',
-    category: 'religious',
-    note: 'Slur against Muslims.',
-  },
-  {
-    root: 'কাটমোল্লা',
-    severity: 'severe',
-    category: 'religious',
-    note: 'Slur against devout Muslims.',
-  },
-] satisfies Entry[];
+// No Entries yet. Slurs aimed at a religion or its followers are in slur.ts; this file is
+// for blasphemy and religious oaths used as profanity.
+const entries: Entry[] = [];
+
+export default entries;

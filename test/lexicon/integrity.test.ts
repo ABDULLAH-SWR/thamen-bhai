@@ -68,11 +68,12 @@ describe.each(Object.keys(LANGUAGES) as LangId[])('Lexicon %s', (lang) => {
   });
 
   it('ships every Entry of its Category files, each filed under its own Category', () => {
+    // A Category file may be empty while it waits for reviewed Entries.
     for (const category of CATEGORIES) {
       const entries = entriesIn(lang, category);
-      expect(entries.length, `${lang}/${category}`).toBeGreaterThan(0);
       expect(entries.filter((entry) => entry.category !== category)).toEqual([]);
     }
+    expect(module.entries.length).toBeGreaterThan(0);
     expect(module.entries).toEqual(CATEGORIES.flatMap((category) => entriesIn(lang, category)));
     expect(module.allow).toEqual(lexiconFiles[lexiconPath(lang, 'allow')]);
   });

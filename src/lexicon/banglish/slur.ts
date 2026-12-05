@@ -7,20 +7,28 @@ import type { Entry } from '../../core/types';
 export default [
   {
     root: 'chinku',
-    severity: 'moderate',
+    severity: 'severe',
     category: 'slur',
     note: 'Slur for people with East Asian features, including Hill Tracts peoples.',
   },
   {
-    root: 'lengra',
-    severity: 'moderate',
+    root: 'malaun',
+    variants: ['maloun'],
+    severity: 'severe',
     category: 'slur',
-    note: 'Disability slur. The mango variety is spelled langra and stays clean.',
+    note: 'Slur against Hindus.',
   },
   {
-    root: 'tokai',
-    severity: 'mild',
+    root: 'katua',
+    severity: 'severe',
     category: 'slur',
-    note: 'Classist slur for street children.',
+    note: 'Slur against Muslims.',
+  },
+  {
+    root: 'katmolla',
+    variants: ['katmollah'],
+    severity: 'severe',
+    category: 'slur',
+    note: 'Slur against devout Muslims.',
   },
 ] satisfies Entry[];

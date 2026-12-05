@@ -7,14 +7,26 @@ import type { Entry } from '../../core/types';
 export default [
   {
     root: 'চিংকু',
-    severity: 'moderate',
+    severity: 'severe',
     category: 'slur',
     note: 'Slur for people with East Asian features, including Hill Tracts peoples.',
   },
   {
-    root: 'টোকাই',
-    severity: 'mild',
+    root: 'মালাউন',
+    severity: 'severe',
     category: 'slur',
-    note: 'Classist slur for street children.',
+    note: 'Slur against Hindus.',
+  },
+  {
+    root: 'কাটুয়া',
+    severity: 'severe',
+    category: 'slur',
+    note: 'Slur against Muslims.',
+  },
+  {
+    root: 'কাটমোল্লা',
+    severity: 'severe',
+    category: 'slur',
+    note: 'Slur against devout Muslims.',
   },
 ] satisfies Entry[];

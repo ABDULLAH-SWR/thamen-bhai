@@ -72,4 +72,16 @@ export default [
     note: 'Dog, used as an insult; the everyday word for dog is kukur.',
   },
   { root: 'abal', severity: 'mild', category: 'insult' },
+  {
+    root: 'tokai',
+    severity: 'mild',
+    category: 'insult',
+    note: 'Street child, used as a classist insult.',
+  },
+  {
+    root: 'lengra',
+    severity: 'moderate',
+    category: 'insult',
+    note: 'Mocks a limp. The mango variety is spelled langra and stays clean.',
+  },
 ] satisfies Entry[];

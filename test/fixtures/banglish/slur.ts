@@ -4,6 +4,7 @@
 
 export default {
   chinku: ['chinku bole dakis na'],
-  lengra: ['lengra kothakar'],
-  tokai: ['tokai polapan'],
+  malaun: ['malaun gula', 'maloun'],
+  katua: ['katua gula bhag'],
+  katmolla: ['katmolla der kotha'],
 } satisfies Record<string, readonly string[]>;

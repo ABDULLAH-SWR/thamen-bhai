@@ -10,6 +10,7 @@ export default [
   'balti', // bucket: bal + -ti
   'ball', // English ball: the doubled consonant folds, giving bal
   'baller', // English baller: folds to baler, bal + -er
+  'balder', // English balder: bal + -der
   'goo', // English goo: oo folds to u, giving gu
   'coda', // English coda folds to the key of choda
 ] satisfies string[];

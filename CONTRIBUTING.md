@@ -76,7 +76,7 @@ An Entry is one Root with its Severity, Category and optional Variants:
 - `moderate`: clearly vulgar or insulting (`bal`, `হারামি`, `shit`).
 - `severe`: the strongest profanity, and slurs (`khanki`, `মাদারচোদ`, `fuck`, `malaun`).
 
-Categories: `sexual` for sexual acts, genitals and words for sex workers used as abuse; `slur` for attacks on ethnicity, race, disability, sexuality, gender identity or class; `insult` for insults aimed at a person, including compounds such as `khankir pola`; `religious` for blasphemy and slurs aimed at a religion or its followers; `bodily` for excretion and crude body words.
+Categories: `sexual` for sexual acts, genitals and words for sex workers used as abuse; `slur` for attacks on ethnicity, race, religion, disability, sexuality, gender identity or class, such as `malaun` or `katmolla`; `insult` for insults aimed at a person, including compounds such as `khankir pola`; `religious` for blasphemy and religious oaths used as profanity, such as `goddamn`; `bodily` for excretion and crude body words.
 
 When native speakers disagree on Severity, pick the higher one and say why in `note`.
 

@@ -126,9 +126,9 @@ find('ওই মাগির বাচ্চা', { explain: true })[0].explain;
 | Category | Covers |
 |---|---|
 | `sexual` | Sexual acts, genitals, and words for sex workers used as abuse |
-| `slur` | Attacks on ethnicity, race, disability, sexuality, gender identity or class |
+| `slur` | Attacks on ethnicity, race, religion, disability, sexuality, gender identity or class |
 | `insult` | Insults aimed at a person, including compounds such as `motherfucker` or `khankir pola` |
-| `religious` | Blasphemy, and slurs aimed at a religion or its followers |
+| `religious` | Blasphemy and religious oaths used as profanity (slurs against a religion's followers are `slur`) |
 | `bodily` | Excretion and body parts used crudely |
 
 ## Masking

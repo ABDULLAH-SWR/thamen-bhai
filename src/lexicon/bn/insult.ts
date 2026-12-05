@@ -47,4 +47,10 @@ export default [
   },
   { root: 'গান্ডু', severity: 'moderate', category: 'insult' },
   { root: 'আবাল', severity: 'mild', category: 'insult' },
+  {
+    root: 'টোকাই',
+    severity: 'mild',
+    category: 'insult',
+    note: 'Street child, used as a classist insult.',
+  },
 ] satisfies Entry[];
