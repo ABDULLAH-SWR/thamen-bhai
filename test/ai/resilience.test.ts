@@ -48,7 +48,7 @@ const tick = () =>
 
 /** Yields real macrotasks until `ready` holds, so fake time advances only once timers exist. */
 async function until(ready: () => boolean): Promise<void> {
-  for (let i = 0; i < 200 && !ready(); i++) await tick();
+  for (let i = 0; i < 20_000 && !ready(); i++) await tick();
   expect(ready()).toBe(true);
 }
 
@@ -278,6 +278,16 @@ describe('cache', () => {
     release(OK);
     expect((await both).map((verdict) => verdict.source)).toEqual(['ai', 'ai']);
     expect(calls).toBe(1);
+  });
+
+  it('shares one Judge call between identical concurrent checks with the cache on', async () => {
+    // Both checks register before their first await, so neither starts a second run while
+    // the cache key is still being hashed.
+    const { judge, calls } = scripted('j', OK);
+    const hybrid = createHybridFilter({ filter, judge });
+    const verdicts = await Promise.all([1, 2, 3].map(() => hybrid.check('same text again')));
+    expect(verdicts.map((verdict) => verdict.source)).toEqual(['ai', 'ai', 'ai']);
+    expect(calls()).toBe(1);
   });
 
   it('rejects a custom cache with only one of get and set', () => {

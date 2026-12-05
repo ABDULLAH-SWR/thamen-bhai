@@ -27,27 +27,30 @@ export function memoryCache(max: number, ttlMs: number): VerdictCache {
 }
 
 /**
- * The cache key of one Judge question: everything that can change the answer. That is the
- * prompt version, the Judge chain, the context and Policy, the hints, and the text
- * normalized with NFKC, lowercase and collapsed whitespace. It is hashed, so the key never
- * holds the text itself.
+ * Everything that can change a Judge's answer to one question: the prompt version, the Judge
+ * chain, the context and Policy, the hints, and the text normalized with NFKC, lowercase and
+ * collapsed whitespace. Computed synchronously, so identical concurrent checks find each
+ * other before any await. It holds the text, so it stays in memory: stores get `cacheKey`.
  */
-export function cacheKey(parts: {
+export function keyMaterial(parts: {
   judges: readonly string[];
   context: string | undefined;
   policy: Policy | undefined;
   hints: readonly Match[];
   text: string;
-}): Promise<string> {
+}): string {
   const text = parts.text.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
-  return sha256(
-    JSON.stringify([
-      PROMPT_VERSION,
-      parts.judges,
-      parts.context ?? null,
-      parts.policy ?? null,
-      parts.hints.map((match) => `${match.lang}:${match.root}:${match.severity}`),
-      text,
-    ]),
-  );
+  return JSON.stringify([
+    PROMPT_VERSION,
+    parts.judges,
+    parts.context ?? null,
+    parts.policy ?? null,
+    parts.hints.map((match) => `${match.lang}:${match.root}:${match.severity}`),
+    text,
+  ]);
+}
+
+/** The cache key for key material: its SHA-256, so a store never holds the text itself. */
+export function cacheKey(material: string): Promise<string> {
+  return sha256(material);
 }

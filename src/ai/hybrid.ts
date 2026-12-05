@@ -1,5 +1,5 @@
 import type { Match, Severity } from '../core/types';
-import { cacheKey, memoryCache } from './cache';
+import { cacheKey, keyMaterial, memoryCache } from './cache';
 import { race, sleep, startDeadline } from './deadline';
 import { isJudgeError } from './errors';
 import { OUTPUT_SCHEMA, systemPrompt, userPrompt } from './prompt';
@@ -24,8 +24,10 @@ const ACTIONS: readonly Action[] = ['allow', 'block', 'review'];
 /** Wait before retrying a Judge that gave no Retry-After. */
 const RETRY_DELAY_MS = 250;
 
-/** The outcome of asking the Judge chain once. */
-type Outcome = { readonly answer: CachedJudgement } | { readonly failure: Degraded };
+/** The outcome of one question: an answer (fresh or from the cache), or why there is none. */
+type Outcome =
+  | { readonly answer: CachedJudgement; readonly cached?: true }
+  | { readonly failure: Degraded };
 
 /**
  * Layer 1 rules plus a Judge (ADR-0006). A moderate or severe Match blocks without asking
@@ -35,7 +37,10 @@ type Outcome = { readonly answer: CachedJudgement } | { readonly failure: Degrad
 export function createHybridFilter(options: HybridOptions): HybridFilter {
   const settings = settingsOf(options);
   const judgeIds = settings.judges.map((judge) => judge.id);
-  /** Judge runs in progress, by cache key, so identical concurrent checks share one. */
+  /**
+   * Questions in progress, by key material. A check registers its question before its first
+   * await, so identical concurrent checks always share one cache lookup and Judge run.
+   */
   const inFlight = new Map<string, Promise<Outcome>>();
   const breaker = { failures: 0, openUntil: 0 };
 
@@ -73,15 +78,26 @@ export function createHybridFilter(options: HybridOptions): HybridFilter {
     }
   };
 
-  /** Runs the chain unless the circuit is open, and keeps the breaker and cache current. */
-  const ask = async (request: JudgeRequest, key: string): Promise<Outcome> => {
+  /**
+   * Answers from the cache, or runs the chain unless the circuit is open, and keeps the
+   * breaker and cache current.
+   */
+  const ask = async (request: JudgeRequest, material: string): Promise<Outcome> => {
+    const { cache } = settings;
+    const key = cache === undefined ? undefined : await cacheKey(material);
+    if (key !== undefined) {
+      const cached = await safely(() => cache?.get(key));
+      if (cached !== undefined) return { answer: cached, cached: true };
+    }
     if (breaker.failures >= settings.breakerFailures && now() < breaker.openUntil) {
       return { failure: 'circuit-open' };
     }
     const outcome = await runChain(request);
     if ('answer' in outcome) {
       breaker.failures = 0;
-      await safely(() => settings.cache?.set(key, outcome.answer, settings.cacheTtlMs));
+      if (key !== undefined) {
+        await safely(() => cache?.set(key, outcome.answer, settings.cacheTtlMs));
+      }
     } else {
       breaker.failures++;
       if (breaker.failures >= settings.breakerFailures) {
@@ -112,21 +128,14 @@ export function createHybridFilter(options: HybridOptions): HybridFilter {
     throwIfAborted(signal);
     const context = callOptions.context ?? settings.context;
     const aiText = cut(text, settings.maxAiChars);
-    const key = await cacheKey({
+    const material = keyMaterial({
       judges: judgeIds,
       context,
       policy: settings.policy,
       hints: matches,
       text: aiText,
     });
-    const cached = await safely(() => settings.cache?.get(key));
-    if (cached !== undefined) {
-      return {
-        ...judgeVerdict(cached.result, cached.judge, matches, settings.thresholds),
-        cached: true,
-      };
-    }
-    let run = inFlight.get(key);
+    let run = inFlight.get(material);
     if (run === undefined) {
       const nonce = randomHex();
       const request: JudgeRequest = {
@@ -140,15 +149,23 @@ export function createHybridFilter(options: HybridOptions): HybridFilter {
         nonce,
         schema: OUTPUT_SCHEMA,
       };
-      run = ask(request, key).finally(() => inFlight.delete(key));
-      inFlight.set(key, run);
+      run = ask(request, material).finally(() => inFlight.delete(material));
+      inFlight.set(material, run);
     }
     // The run itself ignores callers' signals, because others may share it; a caller that
     // stops waiting only stops waiting.
     const outcome = signal === undefined ? await run : await race(run, signal);
-    return 'answer' in outcome
-      ? judgeVerdict(outcome.answer.result, outcome.answer.judge, matches, settings.thresholds)
-      : degradedVerdict(outcome.failure, settings.onJudgeError, matches);
+    if (!('answer' in outcome)) {
+      return degradedVerdict(outcome.failure, settings.onJudgeError, matches);
+    }
+    const verdict = judgeVerdict(
+      outcome.answer.result,
+      outcome.answer.judge,
+      matches,
+      settings.thresholds,
+    );
+    if (outcome.cached === true) verdict.cached = true;
+    return verdict;
   };
 
   return Object.freeze({ check });
