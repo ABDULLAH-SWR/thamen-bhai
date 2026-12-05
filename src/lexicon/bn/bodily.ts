@@ -1,0 +1,34 @@
+// Lexicon: bn/bodily
+// Content warning: this file contains offensive language by design.
+// Provenance: original work by contributors (see git history).
+// Cross-checked against (never copied from): none
+import type { Entry } from '../../core/types';
+
+export default [
+  {
+    root: 'বাল',
+    severity: 'moderate',
+    category: 'bodily',
+    note: 'Whole word plus suffixes (বালের); বালকে, বালকের and বালকেরা are on allow.ts.',
+  },
+  {
+    root: 'গু',
+    severity: 'mild',
+    category: 'bodily',
+    note: 'One Cluster, so never suffix-stripped down to.',
+  },
+  {
+    root: 'হোগা',
+    severity: 'moderate',
+    category: 'bodily',
+    note: 'Whole word only, so হোগলা (reed mat) stays clean.',
+  },
+  {
+    root: 'পোঁদ',
+    severity: 'moderate',
+    category: 'bodily',
+    note: 'Whole word only, so পোদ্দার (a surname) stays clean.',
+  },
+  { root: 'মুত', severity: 'mild', category: 'bodily' },
+  { root: 'হাগা', severity: 'mild', category: 'bodily' },
+] satisfies Entry[];

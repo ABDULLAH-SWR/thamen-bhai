@@ -8,9 +8,23 @@ balcony
 balance
 classic
 assessment
+assess
+assessed
+assessing
+reassessed
 Scunthorpe
+Scunthorpe United
 cocktail
+cockpit
+cockroach
+peacock
+Hancock
+Hitchcock
+cocky
+cocked the gun
 Middlesex
+Sussex
+Essex
 Penistone
 grape
 therapist
@@ -18,6 +32,58 @@ analysis
 passion
 compassion
 assassin
+bass
+classy
+glasses
+harass
+embarrass
+Assam
 shitake mushrooms
+shiitake
 Dickens
+Dickinson
 pass the class
+Arsenal
+arsenic
+sparse
+scrap
+scrappy
+skyscraper
+pricked my finger
+pricking
+damning evidence
+retardant
+Pakistan
+Pakistani
+snigger
+sniggering
+title
+Matsushita
+Fukuoka
+Fukushima
+Phuket
+fuchsia
+cucumber
+document
+magna cum laude
+shell
+hello
+button
+
+# Words that Phonetic Folding brings close to a Banglish Entry
+ball
+balls
+ballet
+ballot
+baller
+goo
+coda
+cod
+code
+codec
+codon
+magic
+imagine
+salad
+hoagie
+cut

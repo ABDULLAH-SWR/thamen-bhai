@@ -4,22 +4,90 @@
 # Bangladeshi districts (Latin spellings)
 Dhaka
 Chattogram
+Chittagong
+Cox's Bazar
 Bogura
+Bogra
 Magura
 Chuadanga
 Khulna
 Barishal
+Barisal
 Sylhet
 Rangpur
 Mymensingh
 Gazipur
 Narayanganj
+Narsingdi
 Shariatpur
 Bagerhat
 Panchagarh
 Thakurgaon
 Kishoreganj
 Bhola
+Comilla
+Cumilla
+Feni
+Noakhali
+Lakshmipur
+Chandpur
+Brahmanbaria
+Habiganj
+Moulvibazar
+Sunamganj
+Netrokona
+Jamalpur
+Sherpur
+Tangail
+Manikganj
+Munshiganj
+Madaripur
+Gopalganj
+Faridpur
+Rajbari
+Kushtia
+Meherpur
+Jhenaidah
+Jashore
+Jessore
+Satkhira
+Narail
+Pirojpur
+Jhalokathi
+Patuakhali
+Barguna
+Bandarban
+Rangamati
+Khagrachhari
+Rajshahi
+Natore
+Naogaon
+Chapainawabganj
+Pabna
+Sirajganj
+Joypurhat
+Dinajpur
+Nilphamari
+Lalmonirhat
+Kurigram
+Gaibandha
+
+# Upazilas, areas and places
+Balaganj
+Baliakandi
+Kutubdia
+Gandaria
+Moghbazar
+Magbazar
+Lalbagh
+Haluaghat
+Bhanga
+Kanaighat
+Chunarughat
+Khanpur
+Shalbon Bihar
+Sadarghat
+Paharpur
 
 # Common names
 Iqbal
@@ -29,6 +97,26 @@ Bulbul
 Shafiqul
 Iqbal Hossain
 Babul Akter
+Kamal
+Jamal
+Habibul
+Ashraful
+Mashrafe
+Shakib
+Tamim
+Mushfiq
+Mahmudullah
+Sabbir
+Fakir Lalon Shah
+Chowdhury
+Poddar
+Magfur Rahman
+Kalam
+Balam
+Bilkis
+Khaleda
+Hasina
+Kazi Nazrul Islam
 
 # Food
 bhat
@@ -43,8 +131,59 @@ fuchka
 chotpoti
 bakorkhani
 morog polao
+magur macher jhol
+langra aam
+balish mishti
+gur er sandesh
+haleem
+kacchi biryani
 
 # Everyday words
 balti
 balish
 balu
+balika
+balok
+baloke
+balokera
+bala
+balai shat
+balam
+abar
+abaar
+salam
+salami
+shalik pakhi
+shal gaye dao
+haram
+halal
+khanka
+khankah sharif
+hogla pata
+magna
+magnar jinish
+gud morning
+guru
+gura moshla
+guri guri brishti
+churi
+chura
+kotha
+kukur
+beshi
+besh valo
+dhonnobad
+bichana
+gadha
+pagla
+tor sathe kotha ase
+
+# Code-switched sentences
+ami ajke office e jacchi, traffic ta onek kharap.
+oi bhai, balti ta ektu dao to
+balish ta kothay rakhsi?
+cholo cha khai, tarpor class e jabo
+ball ta niye ay
+he is a real baller on the court
+this goo is sticky
+the coda of the song is long

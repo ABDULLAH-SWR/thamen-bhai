@@ -1,0 +1,50 @@
+// Lexicon: bn/insult
+// Content warning: this file contains offensive language by design.
+// Provenance: original work by contributors (see git history).
+// Cross-checked against (never copied from): none
+import type { Entry } from '../../core/types';
+
+export default [
+  {
+    root: 'শালা',
+    severity: 'mild',
+    category: 'insult',
+    note: 'Literally brother-in-law; as an insult it is mild.',
+  },
+  { root: 'হারামজাদা', variants: ['হারামজাদি'], severity: 'severe', category: 'insult' },
+  { root: 'হারামি', severity: 'moderate', category: 'insult' },
+  { root: 'হারামখোর', severity: 'moderate', category: 'insult' },
+  { root: 'বোকাচোদা', severity: 'severe', category: 'insult' },
+  {
+    root: 'মাদারচোদ',
+    severity: 'severe',
+    category: 'insult',
+    embedded: true,
+    note: 'Embedded: catches compounds such as মাদারচোদগুলা.',
+  },
+  { root: 'বাইনচোদ', variants: ['বেনচোদ'], severity: 'severe', category: 'insult' },
+  {
+    root: 'খানকির পোলা',
+    variants: ['খানকির ছেলে'],
+    severity: 'severe',
+    category: 'insult',
+  },
+  { root: 'চুদির ভাই', severity: 'severe', category: 'insult' },
+  { root: 'তোর মায়েরে চুদি', variants: ['তোর মারে চুদি'], severity: 'severe', category: 'insult' },
+  { root: 'কুত্তার বাচ্চা', severity: 'moderate', category: 'insult' },
+  {
+    root: 'শুয়োরের বাচ্চা',
+    variants: ['শুওরের বাচ্চা'],
+    severity: 'moderate',
+    category: 'insult',
+  },
+  { root: 'বেজন্মা', severity: 'severe', category: 'insult' },
+  {
+    root: 'জারজ',
+    severity: 'moderate',
+    category: 'insult',
+    note: 'Also a formal word for a child born outside marriage.',
+  },
+  { root: 'গান্ডু', severity: 'moderate', category: 'insult' },
+  { root: 'আবাল', severity: 'mild', category: 'insult' },
+] satisfies Entry[];

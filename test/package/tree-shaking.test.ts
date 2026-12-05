@@ -60,21 +60,29 @@ async function bundle(source: string): Promise<string> {
 }
 
 /**
- * Strings that only the bn or banglish module carries: its Lexicon and its rules. Bengali
- * script alone is no marker, because the core engine segments Bengali text itself.
+ * Strings that only the bn or banglish module carries: every Root and Variant of its shipped
+ * Lexicon, and its suffix rules. Bengali script alone is no marker, because the core engine
+ * segments Bengali text itself.
+ */
+const lexicon = (module: LanguageModule) =>
+  entriesOf(module).flatMap((entry) => [entry.root, ...(entry.variants ?? [])]);
+const MARKERS = [
+  ...lexicon(bn),
+  ...lexicon(banglish),
+  'গুলো', // bn suffix rules
+  'দের',
+  'gulo', // banglish suffix rules
+  'gula',
+];
+
+/**
+ * The markers that appear in `code` as whole string literals. A bare substring test would
+ * report short Roots such as `gu` inside engine identifiers.
  */
 function bnOrBanglishLeaks(code: string): string[] {
-  const lexicon = (module: LanguageModule) =>
-    entriesOf(module).flatMap((entry) => [entry.root, ...(entry.variants ?? [])]);
-  const markers = [
-    ...lexicon(bn),
-    ...lexicon(banglish),
-    'গুলো', // bn suffix rules
-    'দের',
-    'gulo', // banglish suffix rules
-    'gula',
-  ];
-  return markers.filter((marker) => code.includes(marker));
+  return MARKERS.filter((marker) =>
+    ['"', "'", '`'].some((quote) => code.includes(`${quote}${marker}${quote}`)),
+  );
 }
 
 describe('tree-shaking of the built package', () => {
@@ -113,6 +121,8 @@ describe('tree-shaking of the built package', () => {
     const code = await bundle(
       "import { createFilter } from 'thamen-bhai';\nexport const filter = createFilter();",
     );
-    expect(bnOrBanglishLeaks(code)).toEqual(expect.arrayContaining(['গুলো', 'দের', 'gulo', 'gula']));
+    // Every marker is found, so each one is a real test of the bundle above.
+    expect(MARKERS.length).toBeGreaterThan(100);
+    expect(bnOrBanglishLeaks(code)).toEqual(MARKERS);
   }, 30_000);
 });
