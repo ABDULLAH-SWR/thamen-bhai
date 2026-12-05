@@ -1,3 +1,7 @@
+<a id="readme-top"></a>
+
+<div align="center">
+
 # thamen-bhai
 
 **Profanity and slur filter for Bangla, Banglish, Hinglish and English, including text that mixes them, with an optional AI layer for intent.**
@@ -10,11 +14,35 @@ English | [বাংলা](README.bn.md)
 [![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
 [![MIT license](https://img.shields.io/npm/l/thamen-bhai.svg)](LICENSE)
 
+[Quick Start](#quick-start) · [Wire Into Your App](#wiring-it-into-your-project) · [AI Layer](#ai-layer-thamen-bhaiai) · [Report False Positive](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=false_positive.yml) · [Request Word](https://github.com/ABDULLAH-SWR/thamen-bhai/issues/new?template=lexicon_request.yml)
+
+</div>
+
 > **Content warning:** this README, the Lexicons under `src/lexicon/`, the test fixtures and the eval cases contain profanity and slurs in Bangla, Banglish, Hinglish and English. They are there so the library can find them.
 
 thamen-bhai ("stop it, brother") finds profanity and slurs in chat messages, comments, reviews and usernames. It reports each Match with its position, Severity and Category, and it can mask them. This deterministic layer is synchronous, offline and dependency-free.
 
 An optional second layer, [`thamen-bhai/ai`](#ai-layer-thamen-bhaiai), asks an LLM about what static rules cannot read: veiled abuse, sarcasm, new slang. It decides `allow`, `review` or `block`.
+
+<details>
+<summary><strong>Table of Contents</strong></summary>
+
+- [Quick start](#quick-start)
+- [Architecture at a glance](#architecture-at-a-glance)
+- [Why thamen-bhai?](#why-thamen-bhai)
+- [API](#api): [`createFilter`](#createfilteroptions), [`Match`](#match)
+- [Subpath imports](#subpath-imports)
+- [Languages](#languages): [Severity](#severity), [Category](#category)
+- [Masking](#masking)
+- [AI layer (`thamen-bhai/ai`)](#ai-layer-thamen-bhaiai): [$0 setup](#0-setup-in-three-steps), [How a Verdict is made](#how-a-verdict-is-made), [Options](#options), [Judges](#judges)
+- [Wiring it into your project](#wiring-it-into-your-project): [Singleton](#1-shared-singleton-libmoderationts), [Express](#2-express--nodejs-api-route), [Next.js](#3-nextjs-client--server-split), [Workers](#4-edge--cloudflare-workers-with-a-kv-cache)
+- [Eval and performance](#eval-and-performance)
+- [Runtimes](#runtimes)
+- [Input size and errors](#input-size-and-errors)
+- [Contributing](#contributing)
+- [License](#license)
+
+</details>
 
 ## Quick start
 
@@ -60,6 +88,20 @@ filter.check('tui ekta gadhaa');   // true: your Entry, with Banglish folding
 filter.clean('tor baler kotha');   // 'tor ***** kotha'
 ```
 
+### Architecture at a glance
+
+```text
+Input text ─▶ Layer 1: Filter (sync, offline, 0 deps)
+                ├─ moderate/severe Match? ─▶ block                    (source: 'rules', no AI call)
+                └─ clean or mild only?    ─▶ Layer 2: Judge (optional AI)
+                                                └─▶ allow | review | block
+                                                    no answer? ─▶ onJudgeError (default allow: fail-open)
+```
+
+Layer 1 alone gives you Matches, and you decide what to do with them. Add Layer 2 when you want a Verdict about intent.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Why thamen-bhai?
 
 - **Built for how Bangla is really typed.** Banglish has no fixed spelling, so Phonetic Folding makes `shala`, `sala` and `shaala` one word. Bangla Folding makes `মাগি` and `মাগী` one word. Bangla and Banglish suffixes are stripped, so `magi` also catches `magigula` and `মাগি` catches `মাগির`.
@@ -74,6 +116,8 @@ filter.clean('tor baler kotha');   // 'tor ***** kotha'
 - **Optional AI layer for intent.** `thamen-bhai/ai` adds an LLM Judge through plain `fetch`, with no dependencies. It can run on free tiers. Rule blocks always win, so the AI can only make a decision stricter.
 
 The deterministic layer covers profanity and slurs only. The AI layer can also flag harassment, hate and threats. Contact details, spam links and sentiment are out of scope.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## API
 
@@ -140,6 +184,8 @@ find('ওই মাগির বাচ্চা', { explain: true })[0].explain;
 
 All types (`Match`, `Filter`, `FilterOptions`, `Entry`, `Severity`, `Category`, `LangId`, …) are exported from the package.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Subpath imports
 
 | Import | Contents |
@@ -167,6 +213,8 @@ filter.find('what the fuck, খানকি, khanki');
 > **Bundle size vs. runtime toggles.** `createFilter({ languages: ['en'] })` on the main entry switches the other Languages off at runtime, but **they stay in your bundle**. Only the subpath API makes the bundle smaller.
 
 Every entry point works with both `import` and `require`.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Languages
 
@@ -203,6 +251,8 @@ Left out of `hinglish` on purpose: `mc` and `bc` (MC, BC, "because"), bare `suar
 | `religious` | Blasphemy and religious oaths used as profanity (slurs against a religion's followers are `slur`) |
 | `bodily` | Excretion and body parts used crudely |
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Masking
 
 `clean` masks every Match Cluster by Cluster: one mask per visible character, so a Bengali letter and its vowel signs become one `*`. Separators such as dots and spaces stay.
@@ -225,9 +275,29 @@ clean('what the fuck', { replacer: (m) => `[${m.category}]` });  // 'what the [s
 
 Text outside Matches, and its casing, is never changed.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## AI layer (`thamen-bhai/ai`)
 
 Static rules cannot read intent: veiled insults, sarcasm, threats, brand-new slang, or a curse that stops mid-way. `createHybridFilter` runs your Filter first, then asks a **Judge** (an LLM, or your own function) about everything the rules did not block. It returns a **Verdict**.
+
+### $0 setup in three steps
+
+**1. Get two free keys. Neither needs a credit card.**
+
+| Provider | Where | Role |
+|---|---|---|
+| Google AI Studio | [aistudio.google.com](https://aistudio.google.com/) → Get API key | Primary Judge: `gemini-3.5-flash-lite` |
+| Groq Console | [console.groq.com/keys](https://console.groq.com/keys) → Create API key | Fallback Judge: `openai/gpt-oss-20b` |
+
+**2. Put them in `.env`** (and keep `.env` out of git):
+
+```sh
+GEMINI_API_KEY=your-gemini-key
+GROQ_API_KEY=your-groq-key
+```
+
+**3. Build the hybrid Filter once:**
 
 ```ts
 import { createFilter } from 'thamen-bhai';
@@ -237,8 +307,12 @@ const hybrid = createHybridFilter({
   filter: createFilter(),
   // A fallback chain: Gemini first, Groq if Gemini fails or is rate-limited.
   judge: [
-    gemini({ apiKey: env.GEMINI_API_KEY, model: 'gemini-3.5-flash-lite' }),
-    groq({ apiKey: env.GROQ_API_KEY, model: 'openai/gpt-oss-20b', extraBody: { reasoning_effort: 'low' } }),
+    gemini({ apiKey: process.env.GEMINI_API_KEY!, model: 'gemini-3.5-flash-lite' }),
+    groq({
+      apiKey: process.env.GROQ_API_KEY!,
+      model: 'openai/gpt-oss-20b',
+      extraBody: { reasoning_effort: 'low' },
+    }),
   ],
   context: 'restaurant reviews on a Bangladeshi food delivery platform',
 });
@@ -259,14 +333,35 @@ const verdict = await hybrid.check(review.text);
 // }
 ```
 
-**A $0 setup with no credit card.** Use the Gemini API free tier (`gemini-3.5-flash-lite`, key from Google AI Studio) as the primary. Use the Groq free tier (`openai/gpt-oss-20b`, or `openai/gpt-oss-120b`) as the fallback. Groq's `openai/gpt-oss-safeguard-20b` is a policy-following safety model, but its free tier allows only 3 requests a minute, so it is in the eval for comparison only. Free-tier limits change and vary by account; check your consoles. No model is built in: you always name one. Check your choice against your own traffic with the [eval harness](eval/README.md).
+`openai/gpt-oss-120b` on Groq is an alternative fallback. Groq's `openai/gpt-oss-safeguard-20b` is a policy-following safety model, but its free tier allows only 3 requests a minute, so it is in the eval for comparison only. Free-tier limits change and vary by account; check your consoles. No model is built in: you always name one. Check your choice against your own traffic with the [eval harness](eval/README.md).
 
-**How a Verdict is made.**
+**Self-hosted instead.** Any OpenAI-compatible server works, such as Ollama or vLLM. No key leaves your machine:
+
+```ts
+import { createFilter } from 'thamen-bhai';
+import { createHybridFilter, openAICompatible } from 'thamen-bhai/ai';
+
+const hybrid = createHybridFilter({
+  filter: createFilter(),
+  judge: openAICompatible({
+    name: 'ollama',
+    baseUrl: 'http://localhost:11434/v1',  // '/chat/completions' is appended
+    model: 'llama3.1:8b',                  // any model you have pulled
+  }),
+  timeoutMs: 10_000,                       // local models are slower than hosted ones
+});
+```
+
+If your server rejects JSON schemas, add `responseFormat: 'json_object'`.
+
+### How a Verdict is made
 
 1. A **moderate or severe Match blocks**, with `source: 'rules'` and no AI call. No Judge answer can undo it, so a prompt injection can at worst make the Judge allow text the rules already passed.
 2. Everything else goes to the Judge, including **mild Matches**, which are sent as hints. The Judge reads them in your `context`: `shala` as banter, `gu er moto khabar` as food criticism, or as abuse.
 3. The Judge's confidence becomes an Action through `thresholds`: `block` at 0.8 or more, `review` at 0.5 or more, else `allow`. A text that tries to instruct the Judge goes at least to `review`.
 4. **If no Judge answers** (timeout, rate limit, outage, malformed answer), `onJudgeError` decides. The default is `allow`, because Layer 1 already passed the text. The Verdict is marked `degraded`. Set `onJudgeError: 'review'` to hold such texts for people instead.
+
+### Options
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -281,7 +376,10 @@ const verdict = await hybrid.check(review.text);
 | `maxAiChars` | `2000` | Only this much text goes to the Judge. Layer 1 always checks all of it. |
 | `circuitBreaker` | `{ failures: 5, cooldownMs: 30000 }` | After this many failed checks in a row, skip the Judge for the cooldown. |
 
-**Judges.**
+`hybrid.check(text, { signal, context })` takes an `AbortSignal` (stop waiting, such as when the client disconnects) and a per-call `context` that replaces the Filter's.
+
+### Judges
+
 - `gemini({ apiKey, model })` calls the Gemini API.
 - `openAICompatible({ baseUrl, apiKey?, model })` works with any Chat Completions API, including Ollama and vLLM for self-hosted models.
 - `groq`, `openrouter` and `openai` are presets of it.
@@ -304,6 +402,252 @@ Every adapter accepts a `fetch` option. If a model rejects JSON schemas, set `re
 
 The AI layer runs wherever `fetch` and `crypto.subtle` exist: Node ≥ 20, Bun, Deno, Cloudflare Workers and browsers. It adds no dependencies. Apps that never import `thamen-bhai/ai` bundle none of it, and the synchronous `check`, `find` and `clean` never touch the network. See [ADR-0006](docs/adr/0006-optional-ai-judge-escalates-only.md) for the design.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Wiring it into your project
+
+Four copy-paste recipes. Each one builds its Filters once and reuses them for every request.
+
+### 1. Shared singleton (`lib/moderation.ts`)
+
+`createFilter` does all Lexicon preprocessing, and `createHybridFilter` holds the cache and circuit breaker. Build both once per process and import them everywhere:
+
+```ts
+// lib/moderation.ts
+import { createFilter } from 'thamen-bhai';
+import { createHybridFilter, gemini, groq } from 'thamen-bhai/ai';
+
+const { GEMINI_API_KEY, GROQ_API_KEY } = process.env;
+if (!GEMINI_API_KEY || !GROQ_API_KEY) {
+  throw new Error('Set GEMINI_API_KEY and GROQ_API_KEY');
+}
+
+/** Layer 1: sync, offline. Use it alone where you need no AI. */
+export const filter = createFilter();
+
+/** Layer 1 + Layer 2: returns a Verdict. */
+export const moderation = createHybridFilter({
+  filter,
+  judge: [
+    gemini({ apiKey: GEMINI_API_KEY, model: 'gemini-3.5-flash-lite' }),
+    groq({
+      apiKey: GROQ_API_KEY,
+      model: 'openai/gpt-oss-20b',
+      extraBody: { reasoning_effort: 'low' },
+    }),
+  ],
+  context: 'restaurant reviews on a Bangladeshi food delivery platform',
+});
+```
+
+### 2. Express / Node.js API route
+
+Every Action gets its own outcome: `block` is rejected, `review` is saved for a moderator with an audit record, and `allow` is published.
+
+```ts
+// server.ts
+import express from 'express';
+import { moderation } from './lib/moderation';
+import { db } from './db'; // your data layer
+
+const app = express();
+app.use(express.json({ limit: '16kb' })); // your own input limit
+
+app.post('/reviews', async (req, res) => {
+  const text: unknown = req.body?.text;
+  if (typeof text !== 'string' || text.trim() === '') {
+    res.status(400).json({ error: 'text is required' });
+    return;
+  }
+
+  const verdict = await moderation.check(text);
+  const audit = {
+    source: verdict.source,         // 'rules' or 'ai'
+    category: verdict.category,
+    confidence: verdict.confidence,
+    reason: verdict.reason,
+    judge: verdict.judge,           // which Judge answered
+    degraded: verdict.degraded,     // set when no Judge answered
+  };
+
+  switch (verdict.action) {
+    case 'block':
+      res.status(400).json({ error: 'This review breaks our community guidelines.' });
+      return;
+    case 'review': {
+      const saved = await db.reviews.insert({ text, status: 'pending_review', moderation: audit });
+      res.status(202).json({ id: saved.id, status: 'pending_review' });
+      return;
+    }
+    case 'allow': {
+      const saved = await db.reviews.insert({ text, status: 'published', moderation: audit });
+      res.status(201).json({ id: saved.id, status: 'published' });
+      return;
+    }
+  }
+});
+
+app.listen(3000);
+```
+
+`moderation.check` does not reject when a provider fails: it returns a `degraded` Verdict. It rejects only for a non-string input or an aborted `signal`. Log `audit` for blocks too if you want to measure false positives.
+
+### 3. Next.js (client + server split)
+
+Layer 1 is synchronous and offline, so it can run in the browser for instant feedback as the user types. The Judge runs only on the server, so API keys never reach the browser.
+
+```tsx
+// app/reviews/review-form.tsx
+'use client';
+import { type FormEvent, useState } from 'react';
+import { check } from 'thamen-bhai';
+
+export function ReviewForm() {
+  const [text, setText] = useState('');
+  const [status, setStatus] = useState('');
+  const hasProfanity = check(text); // sync, sub-millisecond: fine on every keystroke
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const response = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const body = await response.json();
+    setStatus(response.ok ? body.status : body.error);
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <textarea value={text} onChange={(event) => setText(event.target.value)} />
+      {hasProfanity && <p role="alert">Please keep it civil.</p>}
+      <button type="submit" disabled={hasProfanity}>Post review</button>
+      {status && <p>{status}</p>}
+    </form>
+  );
+}
+```
+
+```ts
+// app/api/reviews/route.ts
+import { moderation } from '@/lib/moderation'; // add `import 'server-only';` at its top
+
+export async function POST(request: Request) {
+  const { text } = await request.json();
+  if (typeof text !== 'string' || text.trim() === '') {
+    return Response.json({ error: 'text is required' }, { status: 400 });
+  }
+
+  // Stop waiting if the client goes away.
+  const verdict = await moderation.check(text, { signal: request.signal });
+  if (verdict.action === 'block') {
+    return Response.json({ error: 'This review breaks our community guidelines.' }, { status: 400 });
+  }
+  const status = verdict.action === 'review' ? 'pending_review' : 'published';
+  // await db.reviews.insert({ text, status, moderation: { source: verdict.source, … } });
+  return Response.json({ status }, { status: verdict.action === 'review' ? 202 : 201 });
+}
+```
+
+- The client check is for user experience only. Anyone can skip it, so the server always decides.
+- Keep the keys in `GEMINI_API_KEY` and `GROQ_API_KEY`, never `NEXT_PUBLIC_*`, and import `lib/moderation.ts` only from server code. A Server Action works the same way: `'use server'`, then `await moderation.check(text)`.
+- The main entry bundles all four Lexicons into the client. For a smaller client bundle, use `createFilter` from `thamen-bhai/core` with only the Language modules you need (see [Subpath imports](#subpath-imports)).
+
+### 4. Edge / Cloudflare Workers with a KV cache
+
+Workers have no `process.env`: secrets arrive on `env` with each request. Build the hybrid Filter on the first request and keep it for the life of the isolate. A Workers KV cache shares Judge answers across isolates, so a repeated text costs one AI call worldwide.
+
+```ts
+// src/worker.ts
+import { createFilter } from 'thamen-bhai';
+import {
+  type CachedJudgement,
+  createHybridFilter,
+  gemini,
+  groq,
+  type HybridFilter,
+  type VerdictCache,
+} from 'thamen-bhai/ai';
+
+interface Env {
+  GEMINI_API_KEY: string; // wrangler secret put GEMINI_API_KEY
+  GROQ_API_KEY: string;   // wrangler secret put GROQ_API_KEY
+  VERDICTS: KVNamespace;  // a KV binding in wrangler.toml
+}
+
+function kvCache(kv: KVNamespace): VerdictCache {
+  return {
+    async get(key) {
+      return (await kv.get<CachedJudgement>(key, 'json')) ?? undefined;
+    },
+    async set(key, value, ttlMs) {
+      // KV needs a TTL of at least 60 s.
+      const expirationTtl = Math.max(60, Math.ceil(ttlMs / 1000));
+      await kv.put(key, JSON.stringify(value), { expirationTtl });
+    },
+  };
+}
+
+let hybrid: HybridFilter | undefined;
+
+function getHybrid(env: Env): HybridFilter {
+  hybrid ??= createHybridFilter({
+    filter: createFilter(),
+    judge: [
+      gemini({ apiKey: env.GEMINI_API_KEY, model: 'gemini-3.5-flash-lite' }),
+      groq({ apiKey: env.GROQ_API_KEY, model: 'openai/gpt-oss-20b', extraBody: { reasoning_effort: 'low' } }),
+    ],
+    context: 'restaurant reviews on a Bangladeshi food delivery platform',
+    cache: kvCache(env.VERDICTS),
+  });
+  return hybrid;
+}
+
+export default {
+  async fetch(request, env) {
+    const { text } = await request.json<{ text: string }>();
+    const verdict = await getHybrid(env).check(text, { signal: request.signal });
+    const status = verdict.action === 'block' ? 400 : verdict.action === 'review' ? 202 : 201;
+    return Response.json({ action: verdict.action }, { status });
+  },
+} satisfies ExportedHandler<Env>;
+```
+
+The cache only needs `get` and `set`; both may be sync or async. Errors from your store are ignored, so a cache outage never blocks a check. The same store on Redis (`node-redis`):
+
+```ts
+const redisCache: VerdictCache = {
+  get: async (key) => {
+    const value = await redis.get(key);
+    return value ? (JSON.parse(value) as CachedJudgement) : undefined;
+  },
+  set: async (key, value, ttlMs) => {
+    await redis.set(key, JSON.stringify(value), { PX: ttlMs });
+  },
+};
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Eval and performance
+
+**Layer 1.** Matching time grows linearly with input length; CI checks this on inputs up to 100,000 characters. On typical text a check takes well under a millisecond: about 0.7 ms on average for 1,000 characters of mixed Bangla, Banglish and English with the shipped Lexicons (`npm run bench`).
+
+**Layer 2.** The v0.2.0 live eval ran 111 Bangla, Banglish, Hinglish, English and code-switched cases through the full hybrid Filter, with the recommended chain `gemini-3.5-flash-lite` → `groq:openai/gpt-oss-20b`:
+
+| Metric | Result |
+|---|---|
+| Clear abuse caught (cases labelled `block`, flagged) | **100%** (41 / 41) |
+| Flagged precision (`review` or `block`) | **96.8%** |
+| Flagged recall | **93.8%** |
+| Latency p50 / p95 (Judge calls) | **913 ms** / **1361 ms** |
+| Degraded Verdicts | **0** |
+
+The seed labels still need review by native speakers, and your traffic is not the eval's. Run the [eval harness](eval/README.md) against your own cases before you enforce Verdicts.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Runtimes
 
 | Runtime | Status |
@@ -324,6 +668,8 @@ The AI layer sends at most `maxAiChars` characters to the Judge.
 
 `check`, `find` and `clean` throw `TypeError` when the input is not a string. An empty string gives `false`, `[]` and `''`. `createFilter` throws `TypeError` for an unknown Language, an invalid Severity or Category, an Entry with an empty Root, or an Embedded Entry that is a phrase or too short.
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Contributing
 
 The Lexicons need native speakers. The fastest ways to help:
@@ -337,3 +683,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the fixture and False-positive
 ## License
 
 [MIT](LICENSE)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
