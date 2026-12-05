@@ -161,7 +161,7 @@ Pick the bump by this policy:
 | A default behavior change that matches more text | minor, with a changelog note |
 | A change to the public API shape | major |
 
-Maintainers version and publish releases with Changesets (spec §10).
+Releases go through `.github/workflows/release.yml`. While changesets are pending on `main`, it keeps a version pull request open. Merging that pull request publishes to npm through trusted publishing (OIDC), with provenance; no npm token is stored.
 
 ## Commit messages
 

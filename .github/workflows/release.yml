@@ -1,0 +1,70 @@
+name: Release
+
+# Spec §10. On every push to main:
+# - While changesets are pending, the Changesets action opens or updates the version PR.
+# - Once that PR is merged and none are pending, any version not yet on npm is published
+#   through npm trusted publishing (OIDC) with provenance. No npm token is stored.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version PR or publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # version PR branch and release tags
+      pull-requests: write # the Changesets version PR
+      id-token: write # npm trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Use an npm with trusted publishing (11.5.1 or later)
+        run: npm install --global npm@^11.5.1
+      - run: npm ci
+
+      - name: Open or update the version PR
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: npx changeset version
+          title: "chore: release"
+          commit: "chore: release"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The first publish is v0.1.0; the 0.0.0 placeholder is never published (spec §10).
+      - name: Read the package version
+        id: package
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Build and check the package
+        if: steps.changesets.outputs.hasChangesets == 'false' && steps.package.outputs.version != '0.0.0'
+        run: |
+          npm run build
+          npm run check:package
+
+      - name: Publish to npm with provenance, and tag the release
+        if: steps.changesets.outputs.hasChangesets == 'false' && steps.package.outputs.version != '0.0.0'
+        env:
+          # changeset publish runs npm publish, which reads this as --provenance.
+          NPM_CONFIG_PROVENANCE: "true"
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          npx changeset publish
+          git push origin --tags
