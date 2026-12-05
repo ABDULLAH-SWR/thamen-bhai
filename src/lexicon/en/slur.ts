@@ -29,4 +29,10 @@ export default [
     category: 'slur',
     note: 'Whole word plus suffixes, so retardant stays clean.',
   },
+  {
+    root: 'christ killer',
+    severity: 'severe',
+    category: 'slur',
+    note: 'Antisemitic slur.',
+  },
 ] satisfies Entry[];

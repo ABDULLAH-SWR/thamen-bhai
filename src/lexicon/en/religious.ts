@@ -20,10 +20,4 @@ export default [
     category: 'religious',
   },
   { root: 'jesus fucking christ', severity: 'moderate', category: 'religious' },
-  {
-    root: 'christ killer',
-    severity: 'severe',
-    category: 'religious',
-    note: 'Antisemitic slur.',
-  },
 ] satisfies Entry[];

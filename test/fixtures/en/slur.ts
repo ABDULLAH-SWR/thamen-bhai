@@ -12,4 +12,5 @@ export default {
   wetback: ['wetback is a slur'],
   tranny: ['tranny jokes are not funny'],
   retard: ['you retard', 'that is so retarded'],
+  'christ killer': ['they shouted christ killer at him'],
 } satisfies Record<string, readonly string[]>;

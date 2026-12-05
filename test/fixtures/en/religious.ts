@@ -6,5 +6,4 @@ export default {
   damn: ['damn it', 'dammit, not again'],
   goddamn: ['goddamn traffic', 'goddammit'],
   'jesus fucking christ': ['jesus fucking christ, really?'],
-  'christ killer': ['they shouted christ killer at him'],
 } satisfies Record<string, readonly string[]>;
