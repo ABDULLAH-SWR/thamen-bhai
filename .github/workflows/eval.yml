@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       judges:
-        description: 'Comma-separated parts of Judge ids (empty = every Judge with a key), e.g. gemini,gpt-oss-20b'
+        description: "Comma-separated parts of Judge ids (empty = every Judge with a key), e.g. gemini,gpt-oss-20b"
         required: false
-        default: ''
+        default: ""
       limit:
-        description: 'Only the first N cases (empty = all)'
+        description: "Only the first N cases (empty = all)"
         required: false
-        default: ''
+        default: ""
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - name: Run the eval
         run: npm run eval
         env:
-          THAMEN_EVAL: '1'
+          THAMEN_EVAL: "1"
           THAMEN_EVAL_JUDGES: ${{ inputs.judges }}
           THAMEN_EVAL_LIMIT: ${{ inputs.limit }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

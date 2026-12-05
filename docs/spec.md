@@ -1,6 +1,6 @@
-# thamen-bhai — Specification v0.1
+# thamen-bhai — Specification v0.2
 
-Status: agreed design, ready for implementation.
+Status: v0.1 is implemented. v0.2 adds the `hinglish` Language (§5.7a), anchored idiom Phrase Entries (ADR-0005), and the optional AI layer `thamen-bhai/ai` (§14, ADR-0006).
 Vocabulary: capitalized terms (Entry, Root, Match, Candidate, Cluster, …) are defined in [CONTEXT.md](../CONTEXT.md). Use them exactly.
 Decisions with lasting trade-offs: [docs/adr/](adr/).
 
@@ -8,16 +8,15 @@ Decisions with lasting trade-offs: [docs/adr/](adr/).
 
 ## 1. Scope
 
-thamen-bhai is a zero-dependency TypeScript library that finds profanity and slurs in Bangla (`bn`), English (`en`) and Banglish (`banglish`) text, including Code-switched text. It can report Matches and mask them.
+thamen-bhai is a zero-dependency TypeScript library that finds profanity and slurs in Bangla (`bn`), English (`en`), Banglish (`banglish`) and Hinglish (`hinglish`) text, including Code-switched text. It can report Matches and mask them.
 
-**In scope:** profanity and slurs, with Severity and Category.
+**In scope:** profanity and slurs, with Severity and Category. The optional AI layer (§14) also judges intent, and its Verdicts can name harassment, hate and threats.
 
-**Out of scope (v0.1):**
+**Out of scope:**
 - contact info and PII (phone numbers, emails)
 - spam links
-- threats and harassment detection
 - sentiment
-- any ML or fuzzy edit-distance matching
+- in the deterministic layer: threat and harassment detection, ML, and fuzzy edit-distance matching. These belong to the AI layer, or nowhere.
 
 API names must not use the word "moderation", so the scope can grow later without renames.
 
@@ -35,11 +34,13 @@ API names must not use the word "moderation", so the scope can grow later withou
 
 | Import path | Contents |
 |---|---|
-| `thamen-bhai` | Main entry, with all three Languages included. Exports `createFilter`, top-level `check` / `find` / `clean`, and all public types. |
+| `thamen-bhai` | Main entry, with all four Languages included. Exports `createFilter`, top-level `check` / `find` / `clean`, and all public types. |
 | `thamen-bhai/core` | Engine only. `createFilter` requires Language modules and accepts no Language names as strings. |
 | `thamen-bhai/en` | `export const en: LanguageModule` |
 | `thamen-bhai/bn` | `export const bn: LanguageModule` |
 | `thamen-bhai/banglish` | `export const banglish: LanguageModule` |
+| `thamen-bhai/hinglish` | `export const hinglish: LanguageModule` |
+| `thamen-bhai/ai` | `createHybridFilter`, the Judges (`gemini`, `openAICompatible`, `groq`, `openrouter`, `openai`, `customJudge`), `JudgeError` and the AI types (§14). It imports only types from the engine and bundles no Lexicon. |
 
 - Mark the package `"sideEffects": false`.
 - Language-specific rule code (suffix lists, folding tables) lives inside each Language module. Dropping a module drops its code as well as its Lexicon.
@@ -109,7 +110,7 @@ export interface LanguageModule { readonly id: LangId; /* internal fields are op
 
 ### 2.3 Functions
 
-- **Main entry:** `createFilter(options?: FilterOptions & { languages?: readonly LangId[] }): Filter`. Default languages: all three.
+- **Main entry:** `createFilter(options?: FilterOptions & { languages?: readonly LangId[] }): Filter`. Default languages: all four.
 - **Core:** `createFilter(options: FilterOptions & { languages: readonly LanguageModule[] }): Filter`.
 - **Main entry:** top-level `check`, `find` and `clean` use one default Filter. That Filter is built lazily on first call and then cached, so importing stays cheap on Workers cold starts.
 
@@ -126,7 +127,7 @@ export interface LanguageModule { readonly id: LangId; /* internal fields are op
 - **`exclude`:** each string is normalized like a Root:
   1. NFKC, then lowercase.
   2. For `bn`: Bangla Folding.
-  3. For `banglish`: Phonetic Folding.
+  3. For `banglish`: Phonetic Folding. For `hinglish`: Hinglish Phonetic Folding.
 
   It is then compared with each enabled Language's normalized Roots. A matching Entry is removed. Only Roots are compared, not Variants.
 - **`extraWords`:** goes through the same validation and normalization as built-in Entries.
@@ -170,15 +171,23 @@ src/
     mask.ts                clean() masking
     types.ts
   languages/
-    en.ts  bn.ts  banglish.ts        LanguageModule assembly (rules + Lexicon + Allowlist)
+    en.ts  bn.ts  banglish.ts  hinglish.ts   LanguageModule assembly (rules + Lexicon + Allowlist)
   rules/
     en/suffixes.ts
     banglish/fold.ts  banglish/suffixes.ts
+    hinglish/fold.ts  hinglish/suffixes.ts
     bn/fold.ts        bn/suffixes.ts
   lexicon/
     en/        sexual.ts slur.ts insult.ts religious.ts bodily.ts allow.ts
     bn/        (same files)
     banglish/  (same files)
+    hinglish/  (same files)
+  ai/                      thamen-bhai/ai (§14)
+    index.ts  hybrid.ts  prompt.ts  validate.ts  cache.ts  deadline.ts  errors.ts  runtime.ts  types.ts
+    judges/   custom.ts  http.ts  openai.ts  gemini.ts
+scripts/
+  collision-sweep.ts       `npm run sweep`: English wordlist through the default Filter (§9.2)
+eval/                      `npm run eval`: live Judge eval, never in the test run (§14.6)
 test/
   support/test-lexicon.ts  synthetic Lexicon used by engine tests
   unit/**                  one file per core module
@@ -224,6 +233,7 @@ Engine unit tests use `test/support/test-lexicon.ts`, never the shipped Lexicons
 |---|---|
 | `en` | NFKC → lowercase |
 | `banglish` | NFKC → lowercase → Phonetic Folding (§5.7) |
+| `hinglish` | NFKC → lowercase → Hinglish Phonetic Folding (§5.7a) |
 | `bn` | NFKC → Bangla Folding (§5.8) |
 
 Index structures built at construction:
@@ -235,7 +245,7 @@ Index structures built at construction:
 
 ### 4.4 Embedded floor
 
-An Embedded Root needs at least **4 Latin letters** (`en`, `banglish`) or **2 Clusters** (`bn`). The floor is counted on the Root as written in the Lexicon.
+An Embedded Root needs at least **4 Latin letters** (`en`, `banglish`, `hinglish`) or **2 Clusters** (`bn`). The floor is counted on the Root as written in the Lexicon.
 
 ---
 
@@ -293,7 +303,7 @@ Output: `norm: string` plus `origStart` / `origEnd` arrays (Int32Array) indexed 
    - The number of sub-Words is bounded by Word length (at most three edge sub-Words, plus one per split), so matching stays linear (ADR-0004).
 6. **Routing:**
    - Bengali Words go to the `bn` pipeline.
-   - Words that contain at least one Latin letter after lookalike folding go to **both** `en` and `banglish` (each if enabled).
+   - Words that contain at least one Latin letter after lookalike folding go to `en`, `banglish` **and** `hinglish` (each if enabled).
    - Other scripts are ignored.
 7. A suffix in the other script is cut off by the script split. For example, `fuckটা` → `fuck` + `টা`. The cut-off part is processed on its own and normally matches nothing.
 
@@ -367,6 +377,25 @@ For each surface or joined Candidate:
    - `-r` is stripped only when the remaining stem ends in a vowel (`magir` → `magi`, `chodar` → `coda` folded).
    - At most **2** stacked suffixes, at least **3 letters** remaining (`magigular` → `magi` + `gula` + `r`).
 
+### 5.7a Hinglish lookup
+
+Hinglish is Hindi written in Latin script. It shares Banglish's pipeline shape but has its own rules, because Hindi spelling habits differ (ADR-0002).
+
+1. Apply **Hinglish Phonetic Folding** (`src/rules/hinglish/fold.ts`). It counts as `phonetic-fold` only if it changed the string. Rules, applied left to right, longer rules first:
+   `chh→c`, then `aa→a ee→i ii→i oo→u uu→u sh→s ch→c kh→k gh→g jh→j th→t dh→d ph→f bh→b`, then `w→v z→j q→k`, word-final `y→i`, then any doubled consonant → single.
+   It differs from Banglish in `bh→b` (Banglish: `v`), `w→v` (Banglish: `u`), and the aspirates `gh jh th dh` losing their `h`. So `bhadwa`, `bhadva` and `badwa` are one key.
+2. Look up the folded Candidate in the word index.
+3. If it misses, strip Hinglish suffixes, longest first. Each is a `[suffix, replacement]` pair (§5.7 `-ies(→y)`):
+   - `-iyon→i`
+   - `-on→a`
+   - `-on`
+   - `-e→a`
+   - `-o→a`
+
+   They give the oblique and plural forms of `-a` and `-i` nouns: `kamine`, `kaminon`, `kamino` → `kamina`; `randiyon` → `randi`; `lundon` → `lund`.
+   - There is no feminine `-i→a` rule: `kamini` is a Bangla given name and a flower.
+   - At most **2** stacked suffixes; at least **3 letters** remaining.
+
 ### 5.8 Bangla lookup
 
 1. Apply **Bangla Folding**. It counts as `bangla-fold` only if it changed the string:
@@ -401,6 +430,7 @@ For each surface or joined Candidate:
   - each Word's base Candidate, folded for the Language, equals the phrase word key.
 - Only the **last** phrase word may carry a suffix (suffix stripping is allowed on it).
 - Span: from the first Word's start to the last Word's end.
+- Idioms built from words that are harmless alone (`gusti mari`) are Phrase Entries only when anchored: they start with a word almost only used in curses, or a second-person pronoun with an object marker. A kin term with an everyday verb (`ma mara`, "mother died") is never listed (ADR-0005).
 
 ### 5.11 Allowlist, filtering, overlap resolution
 
@@ -458,7 +488,7 @@ The original casing and all text outside Matches are unchanged.
 
 ## 6. Default Filter
 
-All three Languages, `minSeverity: 'mild'`, all Categories, no Exclusions, no extra words or allowed words.
+All four Languages, `minSeverity: 'mild'`, all Categories, no Exclusions, no extra words or allowed words. Turning `hinglish` on by default in v0.2 makes the engine match more text: a minor release with a changelog note (§10).
 
 ---
 
@@ -488,11 +518,14 @@ Properties tested on random input, including all three scripts, emoji and invisi
   - `"name": "thamen-bhai"` (unscoped); `"license": "MIT"`
   - `"type": "module"`, `"sideEffects": false`, `"engines": { "node": ">=20" }`
   - `"files": ["dist"]`; no `dependencies`
-- `exports`: one subpath each for `.`, `./core`, `./en`, `./bn` and `./banglish`. Each has `import` and `require` conditions, with `types` listed first in each condition. Also export `./package.json`. Exact file names follow `tsdown` output.
+- `exports`: one subpath each for `.`, `./core`, `./en`, `./bn`, `./banglish`, `./hinglish` and `./ai`. Each has `import` and `require` conditions, with `types` listed first in each condition. Also export `./package.json`. Exact file names follow `tsdown` output.
 - Build: `tsdown` with `format: ['esm', 'cjs']`, `dts: true`, `target: 'es2020'`, and one entry per subpath.
 - Gates on the packed tarball: `publint` and `@arethetypeswrong/cli` must pass.
 - Dual-package hazard: Language modules are plain data plus pure functions. Mixing an ESM `en` with a CJS `createFilter` must still work, so the engine reads modules structurally and never uses `instanceof`.
-- Tree-shaking check: bundle `import { createFilter } from 'thamen-bhai/core'; import { en } from 'thamen-bhai/en'` with a dev bundler. Assert that the output contains no `bn` or `banglish` Lexicon strings.
+- Tree-shaking checks, bundling with a dev bundler:
+  - `import { createFilter } from 'thamen-bhai/core'; import { en } from 'thamen-bhai/en'` contains no `bn`, `banglish` or `hinglish` Lexicon strings.
+  - An app that imports only `thamen-bhai` contains no AI-layer code (its prompt frame and provider endpoints).
+  - An app that imports only `thamen-bhai/ai` contains no Lexicon strings.
 
 ---
 
@@ -503,7 +536,7 @@ Properties tested on random input, including all three scripts, emoji and invisi
 1. `biome ci` (lint and format check) and `tsc --noEmit` (strict).
 2. `vitest run` on Node 20, 22 and 24.
 3. Build, then run `publint` and `attw` on the tarball (`npm pack`).
-4. Runtime smoke: import the package and run one `check()` on **Bun**, **Deno** and **workerd** (via miniflare/wrangler). No browser CI in v0.1.
+4. Runtime smoke: import the package and run one `check()` on **Bun**, **Deno** and **workerd** (via miniflare/wrangler). The smoke check also runs the hybrid Filter, with a `groq` Judge over an offline `fetch` that returns a real `Response`. No browser CI.
 5. Tree-shaking check (§8).
 6. `vitest bench`, marked `continue-on-error: true`. Results are informational and never block a PR.
 7. Embedded review gate: if the diff under `src/lexicon/` adds `embedded: true`, the job fails unless the PR has the label `lexicon:embedded-approved`.
@@ -519,6 +552,9 @@ Properties tested on random input, including all three scripts, emoji and invisi
   - English Scunthorpe traps: `global herbal balcony balance classic assessment Scunthorpe cocktail …`
 - Embedded Entries meet the floor (§4.4).
 - Every `allow.ts` word actually collides: removing it makes some fixture or false-positive line match. If nothing collides, the word belongs in the False-positive Suite instead.
+- Fixture sentences must give a Match with their Entry when the Filter has only that Entry's Language, and some Match with the default Filter. Another Language may win a shared span: `banglish` outranks `hinglish`.
+- A Severity contract test (`test/lexicon/severity-contract.test.ts`) pins the Severities the README promises, such as `bal` (moderate) and `gu` (mild).
+- Collision sweep (`npm run sweep`, dev only): every word of the `word-list` package (MIT, about 274k English words) goes through the default Filter. Any `banglish` or `hinglish` Match must be on the reviewed list in `scripts/collision-sweep.ts`, or fixed with an `allow.ts` entry or a Lexicon change. A listed word that no longer matches fails as stale.
 
 ---
 
@@ -703,9 +739,113 @@ Tests:
 
 ---
 
+### v0.2 milestones
+
+- **M17:** anchored idiom Phrase Entries (`gusti mari`, `গুষ্টি মারি`), the `গু` Variants, the Severity contract, and ADR-0005.
+- **M18:** `hinglish` LangId and rank.
+- **M19:** Hinglish fold and suffixes.
+- **M20:** the `hinglish` Lexicon, its export and the collision sweep.
+- **M21–M24:** the AI layer: pipeline, prompt and validation, adapters, resilience. ADR-0006.
+- **M25:** the `./ai` export, tree-shaking and runtime smoke.
+- **M26:** the eval harness.
+- **M27:** documentation and release.
+
 ## 13. Open items
 
 None. All open items have been decided:
 - Linter and formatter: Biome.
 - Code of conduct: Contributor Covenant v2.1, plus the curation note.
 - The `fuck!you` gap is closed by reading dual-role symbols both ways (§5.3).
+
+---
+
+## 14. AI layer (`thamen-bhai/ai`)
+
+Optional, async, and separate from the deterministic engine (ADR-0006). Users who never import it pay nothing in their bundle, and they never touch the network.
+
+### 14.1 API
+
+```ts
+createHybridFilter(options: HybridOptions): HybridFilter;
+interface HybridFilter { check(text: string, options?: { signal?; context? }): Promise<Verdict> }
+
+type Action = 'allow' | 'block' | 'review';
+interface Verdict {
+  flagged: boolean;            // action !== 'allow'
+  action: Action;
+  confidence: number;          // 0..1; rule blocks 1; degraded 0
+  category?: Category | 'harassment' | 'hate' | 'threat';
+  severity?: Severity;
+  reason: string;              // ≤ 200 characters
+  source: 'rules' | 'ai';
+  matches: Match[];            // Layer 1
+  degraded?: 'timeout' | 'rate-limited' | 'error' | 'invalid-response' | 'circuit-open';
+  cached?: boolean;
+  judge?: string;
+}
+```
+
+`HybridOptions`:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `filter` | required | The Layer 1 Filter |
+| `judge` | required | A Judge, or a fallback chain of them |
+| `context` | none | Developer-written; trusted |
+| `policy` | none | `{ allow?, block? }`; developer-written; trusted |
+| `thresholds` | `{ block: 0.8, review: 0.5 }` | Confidence needed to block or review |
+| `timeoutMs` | 2500 | Budget for the whole chain |
+| `onJudgeError` | `'allow'` | The Action when no Judge answers |
+| `cache` | in-memory LRU, 500 entries, 24 h | Or `false`, or a `{ get, set }` store |
+| `maxAiChars` | 2000 | Text sent to the Judge |
+| `circuitBreaker` | `{ failures: 5, cooldownMs: 30000 }` | When to skip a failing Judge |
+
+### 14.2 Decision pipeline
+
+1. Layer 1 `find`. Any moderate or severe Match → `block`, `source: 'rules'`, no Judge call. No Judge answer can undo it.
+2. Blank text → `allow`.
+3. Cache lookup. The key is SHA-256 over: prompt version, Judge ids, context, Policy, hints, and the text after NFKC, lowercasing and whitespace collapsing. Thresholds apply on read.
+4. Circuit open → degraded `circuit-open`.
+5. Judge chain under one deadline. A retryable error (429, 5xx, network) is retried once when `Retry-After` (default 250 ms) fits the remaining budget; then the next Judge is tried. A Judge that ignores its signal is raced against the deadline. Identical concurrent checks share one run; a caller's abort only stops that caller waiting.
+6. JudgeResult → Action:
+   - a violation with confidence ≥ `block` → `block`;
+   - ≥ `review` → `review`;
+   - otherwise `allow`;
+   - `manipulation` → at least `review`.
+7. No answer → `onJudgeError`, with `source: 'rules'` and `degraded` set. Degraded results are never cached.
+
+### 14.3 Prompt and injection resistance
+
+- The system message holds the built-in Policy, the developer's context and Policy bullets (flattened to one line each), the reading rules, the answer format and few-shot examples. It is identical for every call with one context, so providers can cache it.
+- The user message holds the hints (Roots, Categories and Severities from the Lexicon only), then the text between `<<<CONTENT nonce>>>` and `<<<END nonce>>>`. The nonce is 128 random bits per request. `<<<` inside the text becomes `‹‹‹`.
+- The answer must be one JSON object with exactly the fields of `OUTPUT_SCHEMA`: `id`, `violation`, `category`, `severity`, `target`, `confidence`, `reason`, `manipulation`. `id` must equal the nonce. Anything else → `invalid-response`.
+
+### 14.4 Judges
+
+- `openAICompatible`: Chat Completions, with a strict `json_schema` by default, or `json_object` or `none`. A refusal → a declined result (violation, confidence 0.5).
+- Presets: `groq`, `openrouter`, `openai`.
+- `gemini`: `generateContent` with `responseSchema` in Gemini's dialect and its content filters off. A block → a declined result.
+- `customJudge(id, fn)`: results validated like an LLM's.
+- No model is built in.
+- Every adapter takes an optional `fetch` (`FetchLike`); `FetchInit` is assignable to every runtime's `RequestInit`.
+
+HTTP failures become JudgeErrors:
+
+| Failure | Kind | Retryable |
+|---|---|---|
+| 429 | `rate-limited` | yes |
+| 5xx, network error | `error` | yes |
+| other 4xx | `error` | no |
+| a body that is not JSON | `invalid-response` | no |
+
+### 14.5 Portability
+
+- Uses only `fetch`, `AbortController`, `crypto.subtle`, `crypto.getRandomValues`, `TextEncoder` and timers. All are typed structurally in `src/ai/runtime.ts`, so the package's declarations need no DOM or Node types.
+- No `process.env`: keys are passed in.
+
+### 14.6 Evaluation
+
+- `eval/cases/*.jsonl` holds labeled cases.
+- `npm run eval` (`vitest.eval.config.ts`) runs them through each Judge whose key is set. It is skipped unless `THAMEN_EVAL=1`, and it never runs in `npm test`. A manual GitHub workflow runs it with repository secrets.
+- The recommended $0 setup: Gemini `gemini-3.5-flash-lite` (free tier) as primary, Groq `openai/gpt-oss-20b` or `openai/gpt-oss-120b` (free tier) as fallback. `openai/gpt-oss-safeguard-20b` is evaluated for comparison.
+- CI tests the case files and metrics. It also checks that the `rules` and `mild-hint` tags agree with Layer 1.

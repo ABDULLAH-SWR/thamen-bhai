@@ -1,11 +1,11 @@
 # thamen-bhai
 
-Profanity detection for Bangla, English and Banglish text, including code-switched text that mixes all three. Scope is profanity and slurs only; contact info, spam and threats are out of scope.
+Profanity detection for Bangla, English, Banglish and Hinglish text, including code-switched text that mixes them. The deterministic layer covers profanity and slurs only. An optional AI layer also judges intent: harassment, hate and threats. Contact info and spam are out of scope.
 
 ## Languages
 
 **Language**:
-One of `bn`, `en` or `banglish`: a script plus a set of matching rules, not the origin of a word. A word belongs to the Language whose rules catch it, so `ফাক` (an English word in Bengali script) is `bn`.
+One of `bn`, `en`, `banglish` or `hinglish`: a script plus a set of matching rules, not the origin of a word. A word belongs to the Language whose rules catch it, so `ফাক` (an English word in Bengali script) is `bn`.
 _Avoid_: locale, origin language
 
 **Bangla** (`bn`):
@@ -18,6 +18,10 @@ Latin-script text matched with English inflection rules and no Phonetic Folding.
 **Banglish** (`banglish`):
 Bangla written in Latin script, matched with Phonetic Folding and Bangla suffixes on Latin stems.
 _Avoid_: romanized Bangla, transliteration
+
+**Hinglish** (`hinglish`):
+Hindi written in Latin script, matched with Hinglish Phonetic Folding and Hindi inflections on Latin stems. A word both Lexicons hold, such as `chutiya`, is attributed to `banglish`, which ranks first.
+_Avoid_: romanized Hindi, Hindi (Devanagari Hindi is not supported)
 
 **Code-switched text**:
 Text that mixes more than one Language, possibly within one sentence.
@@ -44,6 +48,10 @@ _Avoid_: alias, misspelling
 **Phrase Entry**:
 An Entry of two to four words that is offensive only as a whole, such as `khankir pola`.
 _Avoid_: multi-word term, n-gram
+
+**Anchored idiom**:
+A Phrase Entry made of words that are harmless alone, such as `gusti mari`. It is listed only when its first word is almost only used in curses, or is a second-person pronoun with an object marker (ADR-0005).
+_Avoid_: pattern, template
 
 **Embedded Entry**:
 An Entry long and unambiguous enough to match inside a larger word, not only as a whole word.
@@ -80,7 +88,7 @@ One normalized spelling of an input word that is looked up against the Lexicons.
 _Avoid_: variant (reserved for Lexicon spellings)
 
 **Phonetic Folding**:
-Banglish-only merging of spellings that sound the same, such as `aa`/`a`, `sh`/`s` and `kh`/`k`.
+Merging of Latin spellings that sound the same, such as `aa`/`a`, `sh`/`s` and `kh`/`k`. Banglish and Hinglish each have their own rules: `bh` folds to `v` in Banglish and to `b` in Hinglish.
 _Avoid_: normalization (broader), stemming
 
 **Transformation**:
@@ -106,3 +114,33 @@ _Avoid_: unban, allow (an allowed word cancels Matches inside it; an Exclusion r
 **Cluster**:
 One visible character as a reader sees it. In Bengali script this is a base letter together with its vowel signs, hasanta and joined consonants.
 _Avoid_: character, grapheme, code point
+
+## AI layer
+
+**Hybrid Filter**:
+A Filter plus one or more Judges, built by `createHybridFilter`. Its `check` is async and returns a Verdict.
+_Avoid_: smart filter, moderator
+
+**Judge**:
+Something that decides about one text: an LLM reached through an adapter, or the developer's own function. A Judge only sees texts that the rules did not block.
+_Avoid_: classifier (too narrow), model (a Judge may not be one)
+
+**Verdict**:
+The decision on one text: an Action, with confidence, reason, source and the Layer 1 Matches.
+_Avoid_: result, score
+
+**Action**:
+What to do with a text: `allow`, `review` (hold it for a person) or `block`.
+_Avoid_: decision, label
+
+**Context**:
+The developer's description of where texts appear, such as "restaurant reviews". It is trusted input, so it never comes from users.
+_Avoid_: prompt
+
+**Policy**:
+What a Judge should block and allow: the built-in bullets plus the developer's own.
+_Avoid_: rules (that is Layer 1)
+
+**Degraded Verdict**:
+A Verdict made without a Judge's answer (timeout, rate limit, outage, malformed answer, open circuit). Its Action comes from `onJudgeError`.
+_Avoid_: fallback verdict, error

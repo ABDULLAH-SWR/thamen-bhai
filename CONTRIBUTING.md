@@ -1,6 +1,6 @@
 # Contributing to thamen-bhai
 
-> **Content warning:** this guide, the Lexicons under `src/lexicon/` and the test fixtures contain profanity and slurs in Bangla, English and Banglish, quoted so the library can find them.
+> **Content warning:** this guide, the Lexicons under `src/lexicon/` and the test fixtures contain profanity and slurs in Bangla, Banglish, Hinglish and English, quoted so the library can find them.
 
 Thank you for helping. The most valuable contribution is Lexicon work from native speakers of Bangla: new Entries, better Severity and Category choices, and innocent words that the library wrongly matches.
 
@@ -63,6 +63,8 @@ npm run format                 # fix formatting with Biome
 npm run test:watch             # vitest in watch mode
 npm run bench                  # find and createFilter benchmarks (informational, never blocks CI)
 npm run test:runtime -- node   # install the packed tarball and run it (also bun, deno, workerd)
+npm run sweep                  # collision sweep: 274k English words through the default Filter
+npm run eval                   # live AI Judge eval; skipped unless THAMEN_EVAL=1 (see eval/README.md)
 npm pack --dry-run             # the tarball ships only dist/, the READMEs, LICENSE and package.json
 ```
 
@@ -76,7 +78,7 @@ npm pack --dry-run             # the tarball ships only dist/, the READMEs, LICE
 | `test/false-positives/<lang>.txt` | The False-positive Suite: innocent text that must never match |
 | `test/lexicon/` | Integrity tests that enforce the rules in this guide |
 
-`<lang>` is `bn` (Bengali script), `banglish` (Bangla in Latin script) or `en` (English). A word goes in the Language whose rules catch it, not the Language it comes from. English written in Bengali script, such as `ফাক`, goes in `bn`.
+`<lang>` is `bn` (Bengali script), `banglish` (Bangla in Latin script), `hinglish` (Hindi in Latin script) or `en` (English). A word goes in the Language whose rules catch it, not the Language it comes from. English written in Bengali script, such as `ফাক`, goes in `bn`.
 
 ## Adding an Entry
 
@@ -119,6 +121,8 @@ Add a Variant only for a spelling that folds to a **different** key, such as `be
 
 A Phrase Entry is two to four words that are offensive only together: `khankir pola`, `তোর মায়েরে চুদি`, `son of a bitch`. Each word is folded like a single word, and only the last word may carry a suffix.
 
+An idiom made of words that are harmless alone, such as `gusti mari`, is listed only when it is **anchored**. Its first word must be almost only used in curses (`gusti`, `গুষ্টি`), or be a second-person pronoun with an object marker (`tor … re`, `teri maa ki`). Never list a kin term with an everyday verb: `ma mara` means "mother died". Add the everyday uses of the verb to the False-positive Suite (ADR-0005).
+
 ### `suffixes: false`
 
 Use it when suffix stripping turns everyday words into Matches. In the shipped Lexicons, `ass` opts out because stacked stripping reads `assess` as `ass`, and `ফাক` opts out so `ফাঁকের` (of the gap) stays clean. List the inflected forms you still want as Variants.
@@ -128,7 +132,7 @@ Use it when suffix stripping turns everyday words into Matches. In the shipped L
 By default a Root matches whole words only. That is what keeps `bal` out of `Iqbal` and `balcony`. An Embedded Entry (`embedded: true`) also matches inside longer words, which catches compounds such as `khankimagi`, `motherfucker` or `চুদাচুদি` without listing each one. It is also the main way false positives come back, so:
 
 - The Root must have at least **4 Latin letters** or **2 Bengali Clusters**. `createFilter` throws otherwise.
-- The Root must be unambiguous: no common word in any of the three Languages may contain it. `চোদ` is **not** Embedded, because `চোদ্দ` (fourteen) contains it; `চুদ` is. `shit` is not Embedded, because `shitake` contains it.
+- The Root must be unambiguous: no common word in any of the four Languages may contain it. `চোদ` is **not** Embedded, because `চোদ্দ` (fourteen) contains it; `চুদ` is. `shit` is not Embedded, because `shitake` contains it.
 - Every pull request that adds `embedded: true` under `src/lexicon/` fails the **Embedded review** check until a reviewer adds the label **`lexicon:embedded-approved`**. Explain in the pull request which words you checked.
 
 ## Fixtures
@@ -164,6 +168,7 @@ Before allowlisting, ask whether `suffixes: false` or dropping `embedded` fixes 
 - [ ] Every new Entry has a fixture.
 - [ ] You added the innocent words your change could hit to the False-positive Suite.
 - [ ] `allow.ts` holds only real collisions.
+- [ ] `npm run sweep` reports no unreviewed collision (Latin-script Entries).
 - [ ] New Embedded Entries are explained, for the `lexicon:embedded-approved` review.
 - [ ] `npm test`, `npm run lint` and `npm run typecheck` pass.
 - [ ] A changeset is included (see below).
