@@ -1,6 +1,6 @@
 {
   "name": "thamen-bhai",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Profanity detection for Bangla, English and Banglish text, including code-switched text.",
   "license": "MIT",
   "repository": {
